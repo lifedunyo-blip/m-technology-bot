@@ -82,13 +82,27 @@ def write(item):
 
 def render(post, item):
     e = lambda s: html.escape(s, quote=True)
-    return f"<b>{e(post['title'][:150])}</b>\n\n{e(post['body'][:900])}\n\n<a href=\"{e(item['link'])}\">Manba: {e(item['source'])}</a>\n\n@M_technology_uz"
+    return f"<b>{e(post['title'][:150])}</b>\n\n{e(post['body'][:750])}\n\n<a href=\"{e(item['link'])}\">Manba: {e(item['source'])}</a>\n\n@M_technology_uz"
+
+def image_of(url):
+    try: page = fetch(url).decode("utf-8", "replace")
+    except Exception as e:
+        print("rasm topilmadi:", e, file=sys.stderr); return None
+    for tag in re.findall(r"<meta\b[^>]*>", page):
+        if re.search(r"""(?:property|name)=["']og:image["']""", tag):
+            m = re.search(r"""content=["']([^"']+)""", tag)
+            if m and m.group(1).startswith("https://"): return html.unescape(m.group(1))
+    return None
+
+def telegram(method, payload):
+    fetch(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/{method}", json.dumps(payload).encode(), {"content-type": "application/json"})
 
 def send(msg, url):
-    body = json.dumps({"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML",
-        "link_preview_options": {"url": url, "prefer_large_media": True, "show_above_text": True}}).encode()
-    try:
-        fetch(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage", body, {"content-type": "application/json"})
+    photo = image_of(url)
+    if photo:
+        try: return telegram("sendPhoto", {"chat_id": CHANNEL, "photo": photo, "caption": msg, "parse_mode": "HTML"})
+        except urllib.error.HTTPError as e: print("rasm yuborilmadi:", e.code, e.read().decode(errors="replace"), file=sys.stderr)
+    try: telegram("sendMessage", {"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}})
     except urllib.error.HTTPError as e:
         raise SystemExit(f"Telegram xatosi: {e.code} {e.read().decode(errors='replace')}")
 
@@ -101,7 +115,9 @@ def main():
         if not post.get("skip"):
             msg = render(post, item)
             print(msg)
-            if DRY: return
+            if DRY:
+                print("rasm:", image_of(item["link"]))
+                return
             send(msg, item["link"])
         if not DRY:
             state.append({"link": item["link"], "source": item["source"]})
