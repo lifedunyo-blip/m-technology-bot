@@ -22,6 +22,10 @@ FEEDS = {
     "Nature": "https://www.nature.com/nature.rss",
     "Ars Technica": "https://feeds.arstechnica.com/arstechnica/index",
     "Product Hunt": "https://www.producthunt.com/feed",
+    "IEEE Spectrum": "https://spectrum.ieee.org/feeds/feed.rss",
+    "DroneLife": "https://dronelife.com/feed/",
+    "Medgadget": "https://www.medgadget.com/feed",
+    "MobiHealthNews": "https://www.mobihealthnews.com/feed",
 }
 CHANNEL = os.environ.get("CHANNEL", "@M_technology_uz")
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
