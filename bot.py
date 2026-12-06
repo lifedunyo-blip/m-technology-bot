@@ -1,4 +1,4 @@
-import os, re, sys, json, html, time, urllib.request
+import os, re, sys, json, html, time, urllib.request, urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -125,16 +125,32 @@ def image_of(url):
             if m and m.group(1).startswith("https://"): return html.unescape(m.group(1))
     return None
 
-def video_of(url):
-    try: page = fetch(url).decode("utf-8", "replace")
+NASA_Q = ["robot", "rover", "drone", "spacecraft", "satellite", "Artemis", "astronaut technology", "rocket", "Mars", "telescope"]
+
+def nasa_videos(state):
+    seen = {x["link"] for x in state}
+    year = datetime.now(timezone.utc).year
+    q = NASA_Q[len(state) % len(NASA_Q)]
+    try:
+        url = "https://images-api.nasa.gov/search?" + urllib.parse.urlencode({"media_type": "video", "year_start": year, "page_size": 50, "q": q})
+        found = json.loads(fetch(url))["collection"]["items"]
     except Exception as e:
-        print("video topilmadi:", e, file=sys.stderr); return None
-    for tag in re.findall(r"<meta\b[^>]*>", page):
-        if re.search(r"""(?:property|name)=["']og:video(?::url|:secure_url)?["']""", tag):
-            m = re.search(r"""content=["']([^"']+)""", tag)
-            if m and m.group(1).startswith("https://") and ".mp4" in m.group(1).lower(): return html.unescape(m.group(1))
-    m = re.search(r"""https://[^"'\s<>]+\.mp4(?:\?[^"'\s<>]*)?""", page)
-    return html.unescape(m.group(0)) if m else None
+        print("NASA video topilmadi:", e, file=sys.stderr); return []
+    found = sorted((x["data"][0] for x in found), key=lambda d: d.get("date_created", ""), reverse=True)
+    out = []
+    for d in found:
+        link = "https://images.nasa.gov/details/" + urllib.parse.quote(d["nasa_id"])
+        if link in seen or not d.get("description"): continue
+        try:
+            hrefs = [h for h in json.loads(fetch("https://images-api.nasa.gov/asset/" + urllib.parse.quote(d["nasa_id"])))["collection"]["items"]]
+            hrefs = [h["href"] for h in hrefs if h["href"].endswith(("~mobile.mp4", "~small.mp4"))]
+        except Exception as e:
+            print("NASA asset xatosi:", e, file=sys.stderr); continue
+        if not hrefs: continue
+        vid = "https://" + urllib.parse.quote(sorted(hrefs, key=lambda h: not h.endswith("~mobile.mp4"))[0].split("://", 1)[1])
+        out.append(dict(source="NASA video", video=True, link=link, title=clean(d["title"]), text=clean(d["description"])[:3000], date=datetime.now(timezone.utc), vid=vid))
+        if len(out) == 4: break
+    return out
 
 def telegram(method, payload):
     fetch(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/{method}", json.dumps(payload).encode(), {"content-type": "application/json"})
@@ -154,11 +170,8 @@ def send(msg, url, vid=None):
 def main():
     state = json.load(open(STATE)) if os.path.exists(STATE) else []
     cands = candidates(state)[:15]
-    if len(state) % 4 != 3:  # har 4 postdan 3 tasi video
-        for n, item in enumerate(cands[:12]):
-            item["vid"] = video_of(item["link"])
-            if item["vid"]:
-                cands.insert(0, cands.pop(n)); break
+    if datetime.now(timezone.utc).hour == 9 or os.environ.get("NASA"):  # kuniga bir marta (Toshkent 14:xx) NASA videosi
+        cands = nasa_videos(state) + cands
     for item in cands:
         try: post = write(item)
         except (ValueError, KeyError) as e:
