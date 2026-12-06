@@ -27,6 +27,7 @@ FEEDS = {
     "Medgadget": "https://www.medgadget.com/feed",
     "MobiHealthNews": "https://www.mobihealthnews.com/feed",
 }
+PRIORITY = {"The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering"}
 CHANNEL = os.environ.get("CHANNEL", "@M_technology_uz")
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 DRY = os.environ.get("DRY_RUN", "1") != "0"
@@ -84,7 +85,8 @@ def candidates(state):
     items = [i for i in items if i["link"] not in seen and (now - i["date"]).total_seconds() < MAX_AGE_H * 3600]
     last = {x["source"]: n for n, x in enumerate(state)}
     # eng uzoq ishlatilmagan manba birinchi, ichida eng yangisi
-    return sorted(items, key=lambda i: (last.get(i["source"], -1), -i["date"].timestamp()))
+    focus = len(state) % 3 != 2  # har 3 postdan 2 tasi robot, dron va tibbiyot texnikasi
+    return sorted(items, key=lambda i: ((i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
 
 def write(item):
     body = json.dumps({"model": MODEL, "max_tokens": 900, "system": PROMPT, "messages": [{"role": "user",
