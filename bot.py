@@ -27,7 +27,19 @@ FEEDS = {
     "Medgadget": "https://www.medgadget.com/feed",
     "MobiHealthNews": "https://www.mobihealthnews.com/feed",
 }
-PRIORITY = {"The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering"}
+VIDEO = {
+    "Boston Dynamics": "https://www.youtube.com/feeds/videos.xml?channel_id=UC7vVhkEfw4nOGp8TyDk7RcQ",
+    "Unitree Robotics": "https://www.youtube.com/feeds/videos.xml?channel_id=UCsMbp4V8oxzHCMdOUP-3oWw",
+    "Figure": "https://www.youtube.com/feeds/videos.xml?channel_id=UCYlq-KmwPjc1DtsGmthFqSQ",
+    "Agility Robotics": "https://www.youtube.com/feeds/videos.xml?channel_id=UCN-StetwWuVYf-MU2_NVj4A",
+    "DroneDJ video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCXQ8Rk4HPF5LZ-a0My7wDlw",
+    "IEEE Spectrum video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCFQDtftsHGzSh1-TReNT4lA",
+    "Engadget video": "https://www.youtube.com/feeds/videos.xml?channel_id=UC-6OW5aJYBFM33zXQlBKPNA",
+    "The Verge video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCddiUEpeqJcYeBxX1IVBKvQ",
+    "TechCrunch video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCjyq_K1Xwfg8Lndy7lKMpA",
+    "NASA video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLA_DiR1FfKNvjuUpBHmylQ",
+}
+PRIORITY = {"Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering"}
 CHANNEL = os.environ.get("CHANNEL", "@M_technology_uz")
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 DRY = os.environ.get("DRY_RUN", "1") != "0"
@@ -69,24 +81,28 @@ def parse(raw, source):
             if n == "link":
                 if c.get("href") and c.get("rel", "alternate") == "alternate": link = c.get("href")
                 elif c.text: link = c.text.strip()
+            elif n == "group":
+                for g in c:
+                    if g.tag.split("}")[-1] == "description": f.setdefault("description", g.text or "")
             else: f.setdefault(n, c.text or "")
         date = parse_date(f.get("pubDate") or f.get("published") or f.get("updated"))
-        text = clean(f.get("description") or f.get("summary") or f.get("content"))[:3000]
+        text = clean(f.get("description") or f.get("summary") or f.get("content") or f.get("title"))[:3000]
         if link.startswith("http") and date and text:
-            out.append(dict(source=source, link=link, title=clean(f.get("title")), text=text, date=date))
+            out.append(dict(source=source, video="youtube.com/watch" in link, link=link, title=clean(f.get("title")), text=text, date=date))
     return out
 
 def candidates(state):
     now, items = datetime.now(timezone.utc), []
-    for name, url in FEEDS.items():
+    for name, url in {**FEEDS, **VIDEO}.items():
         try: items += parse(fetch(url), name)
         except Exception as e: print(f"manba ishlamadi: {name}: {e}", file=sys.stderr)
     seen = {x["link"] for x in state}
-    items = [i for i in items if i["link"] not in seen and (now - i["date"]).total_seconds() < MAX_AGE_H * 3600]
+    items = [i for i in items if i["link"] not in seen and (now - i["date"]).total_seconds() < MAX_AGE_H * 3600 * (5 if i["video"] else 1)]
     last = {x["source"]: n for n, x in enumerate(state)}
     # eng uzoq ishlatilmagan manba birinchi, ichida eng yangisi
     focus = len(state) % 5 != 4  # har 5 postdan 4 tasi robot, dron va tibbiyot texnikasi, 1 tasi umumiy
-    return sorted(items, key=lambda i: ((i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
+    want_video = len(state) % 4 != 3  # har 4 postdan 3 tasi video
+    return sorted(items, key=lambda i: (i["video"] != want_video, (i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
 
 def write(item):
     body = json.dumps({"model": MODEL, "max_tokens": 900, "system": PROMPT, "messages": [{"role": "user",
@@ -113,12 +129,12 @@ def image_of(url):
 def telegram(method, payload):
     fetch(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/{method}", json.dumps(payload).encode(), {"content-type": "application/json"})
 
-def send(msg, url):
-    photo = image_of(url)
+def send(msg, url, video=False):
+    photo = None if video else image_of(url)
     if photo:
         try: return telegram("sendPhoto", {"chat_id": CHANNEL, "photo": photo, "caption": msg, "parse_mode": "HTML"})
         except urllib.error.HTTPError as e: print("rasm yuborilmadi:", e.code, e.read().decode(errors="replace"), file=sys.stderr)
-    try: telegram("sendMessage", {"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}})
+    try: telegram("sendMessage", {"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML", "link_preview_options": ({"url": url, "prefer_large_media": True, "show_above_text": True} if video else {"is_disabled": True})})
     except urllib.error.HTTPError as e:
         raise SystemExit(f"Telegram xatosi: {e.code} {e.read().decode(errors='replace')}")
 
@@ -134,7 +150,7 @@ def main():
             if DRY:
                 print("rasm:", image_of(item["link"]))
                 return
-            send(msg, item["link"])
+            send(msg, item["link"], item["video"])
         if not DRY:
             state.append({"link": item["link"], "source": item["source"]})
             json.dump(state[-1000:], open(STATE, "w"), indent=0)
