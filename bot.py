@@ -93,7 +93,7 @@ def parse(raw, source):
 
 def candidates(state):
     now, items = datetime.now(timezone.utc), []
-    for name, url in {**FEEDS, **VIDEO}.items():
+    for name, url in FEEDS.items():
         try: items += parse(fetch(url), name)
         except Exception as e: print(f"manba ishlamadi: {name}: {e}", file=sys.stderr)
     seen = {x["link"] for x in state}
@@ -101,8 +101,7 @@ def candidates(state):
     last = {x["source"]: n for n, x in enumerate(state)}
     # eng uzoq ishlatilmagan manba birinchi, ichida eng yangisi
     focus = len(state) % 5 != 4  # har 5 postdan 4 tasi robot, dron va tibbiyot texnikasi, 1 tasi umumiy
-    want_video = len(state) % 4 != 3  # har 4 postdan 3 tasi video
-    return sorted(items, key=lambda i: (i["video"] != want_video, (i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
+    return sorted(items, key=lambda i: ((i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
 
 def write(item):
     body = json.dumps({"model": MODEL, "max_tokens": 900, "system": PROMPT, "messages": [{"role": "user",
@@ -126,21 +125,41 @@ def image_of(url):
             if m and m.group(1).startswith("https://"): return html.unescape(m.group(1))
     return None
 
+def video_of(url):
+    try: page = fetch(url).decode("utf-8", "replace")
+    except Exception as e:
+        print("video topilmadi:", e, file=sys.stderr); return None
+    for tag in re.findall(r"<meta\b[^>]*>", page):
+        if re.search(r"""(?:property|name)=["']og:video(?::url|:secure_url)?["']""", tag):
+            m = re.search(r"""content=["']([^"']+)""", tag)
+            if m and m.group(1).startswith("https://") and ".mp4" in m.group(1).lower(): return html.unescape(m.group(1))
+    m = re.search(r"""https://[^"'\s<>]+\.mp4(?:\?[^"'\s<>]*)?""", page)
+    return html.unescape(m.group(0)) if m else None
+
 def telegram(method, payload):
     fetch(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/{method}", json.dumps(payload).encode(), {"content-type": "application/json"})
 
-def send(msg, url, video=False):
-    photo = None if video else image_of(url)
+def send(msg, url, vid=None):
+    if vid:
+        try: return telegram("sendVideo", {"chat_id": CHANNEL, "video": vid, "caption": msg, "parse_mode": "HTML", "supports_streaming": True})
+        except urllib.error.HTTPError as e: print("video yuborilmadi:", e.code, e.read().decode(errors="replace"), file=sys.stderr)
+    photo = image_of(url)
     if photo:
         try: return telegram("sendPhoto", {"chat_id": CHANNEL, "photo": photo, "caption": msg, "parse_mode": "HTML"})
         except urllib.error.HTTPError as e: print("rasm yuborilmadi:", e.code, e.read().decode(errors="replace"), file=sys.stderr)
-    try: telegram("sendMessage", {"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML", "link_preview_options": ({"url": url, "prefer_large_media": True, "show_above_text": True} if video else {"is_disabled": True})})
+    try: telegram("sendMessage", {"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML", "link_preview_options": {"is_disabled": True}})
     except urllib.error.HTTPError as e:
         raise SystemExit(f"Telegram xatosi: {e.code} {e.read().decode(errors='replace')}")
 
 def main():
     state = json.load(open(STATE)) if os.path.exists(STATE) else []
-    for item in candidates(state)[:15]:
+    cands = candidates(state)[:15]
+    if len(state) % 4 != 3:  # har 4 postdan 3 tasi video
+        for n, item in enumerate(cands[:12]):
+            item["vid"] = video_of(item["link"])
+            if item["vid"]:
+                cands.insert(0, cands.pop(n)); break
+    for item in cands:
         try: post = write(item)
         except (ValueError, KeyError) as e:
             print("javob o'qilmadi:", e, file=sys.stderr); continue
@@ -148,9 +167,9 @@ def main():
             msg = render(post, item)
             print(msg)
             if DRY:
-                print("rasm:", image_of(item["link"]))
+                print("video:", item.get("vid"), "rasm:", image_of(item["link"]))
                 return
-            send(msg, item["link"], item["video"])
+            send(msg, item["link"], item.get("vid"))
         if not DRY:
             state.append({"link": item["link"], "source": item["source"]})
             json.dump(state[-1000:], open(STATE, "w"), indent=0)
