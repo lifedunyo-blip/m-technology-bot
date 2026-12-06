@@ -104,12 +104,14 @@ def candidates(state):
     return sorted(items, key=lambda i: ((i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
 
 def write(item):
-    body = json.dumps({"model": MODEL, "max_tokens": 900, "system": PROMPT, "messages": [{"role": "user",
+    body = json.dumps({"model": MODEL, "max_tokens": 1500, "system": PROMPT, "messages": [{"role": "user",
         "content": f"<xabar>\nManba: {item['source']}\nSarlavha: {item['title']}\n{item['text']}\n</xabar>"}]}).encode()
     r = json.loads(fetch("https://api.anthropic.com/v1/messages", body, {"x-api-key": os.environ["ANTHROPIC_API_KEY"],
         "anthropic-version": "2023-06-01", "content-type": "application/json"}))
     text = "".join(b.get("text", "") for b in r["content"])
-    return json.loads(text[text.index("{"):text.rindex("}") + 1])
+    try: return json.loads(text[text.index("{"):text.rindex("}") + 1])
+    except ValueError:
+        print("xom javob:", text[:300].replace("\n", " "), file=sys.stderr); raise
 
 def render(post, item):
     e = lambda s: html.escape(s, quote=True)
@@ -156,7 +158,7 @@ def nasa_videos(state):
             except Exception as e: print("NASA video hajmi:", e, file=sys.stderr)
         if not vid: continue
         out.append(dict(source="NASA video", video=True, link=link, title=clean(d["title"]), text=clean(d["description"])[:3000], date=datetime.now(timezone.utc), vid=vid))
-        if len(out) == 4: break
+        if len(out) == 8: break
     return out
 
 def telegram(method, payload):
