@@ -84,8 +84,9 @@ def render(post, item):
     e = lambda s: html.escape(s, quote=True)
     return f"<b>{e(post['title'][:150])}</b>\n\n{e(post['body'][:900])}\n\n<a href=\"{e(item['link'])}\">Manba: {e(item['source'])}</a>\n\n@M_technology_uz"
 
-def send(msg):
-    body = json.dumps({"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML"}).encode()
+def send(msg, url):
+    body = json.dumps({"chat_id": CHANNEL, "text": msg, "parse_mode": "HTML",
+        "link_preview_options": {"url": url, "prefer_large_media": True, "show_above_text": True}}).encode()
     try:
         fetch(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage", body, {"content-type": "application/json"})
     except urllib.error.HTTPError as e:
@@ -101,7 +102,7 @@ def main():
             msg = render(post, item)
             print(msg)
             if DRY: return
-            send(msg)
+            send(msg, item["link"])
         if not DRY:
             state.append({"link": item["link"], "source": item["source"]})
             json.dump(state[-1000:], open(STATE, "w"), indent=0)
