@@ -12,6 +12,16 @@ FEEDS = {
     "NASA": "https://www.nasa.gov/feed/",
     "STAT News": "https://www.statnews.com/feed/",
     "MIT Technology Review": "https://www.technologyreview.com/feed/",
+    "Engadget": "https://www.engadget.com/rss.xml",
+    "Wired": "https://www.wired.com/feed/rss",
+    "New Scientist": "https://www.newscientist.com/feed/home/",
+    "Live Science": "https://www.livescience.com/feeds/all",
+    "Space.com": "https://www.space.com/feeds/all",
+    "Interesting Engineering": "https://interestingengineering.com/feed",
+    "Science": "https://www.science.org/rss/news_current.xml",
+    "Nature": "https://www.nature.com/nature.rss",
+    "Ars Technica": "https://feeds.arstechnica.com/arstechnica/index",
+    "Product Hunt": "https://www.producthunt.com/feed",
 }
 CHANNEL = os.environ.get("CHANNEL", "@M_technology_uz")
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
