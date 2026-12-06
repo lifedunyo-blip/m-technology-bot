@@ -147,7 +147,14 @@ def nasa_videos(state):
         except Exception as e:
             print("NASA asset xatosi:", e, file=sys.stderr); continue
         if not hrefs: continue
-        vid = "https://" + urllib.parse.quote(sorted(hrefs, key=lambda h: not h.endswith("~mobile.mp4"))[0].split("://", 1)[1])
+        vid = None
+        for h in sorted(hrefs, key=lambda h: not h.endswith("~mobile.mp4")):
+            cand = "https://" + urllib.parse.quote(h.split("://", 1)[1])
+            try:
+                with urllib.request.urlopen(urllib.request.Request(cand, method="HEAD", headers={"User-Agent": "MTechnologyBot/1.0"}), timeout=30) as r:
+                    if int(r.headers.get("Content-Length", 0)) <= 19_000_000: vid = cand; break
+            except Exception as e: print("NASA video hajmi:", e, file=sys.stderr)
+        if not vid: continue
         out.append(dict(source="NASA video", video=True, link=link, title=clean(d["title"]), text=clean(d["description"])[:3000], date=datetime.now(timezone.utc), vid=vid))
         if len(out) == 4: break
     return out
