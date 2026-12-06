@@ -82,7 +82,7 @@ def write(item):
 
 def render(post, item):
     e = lambda s: html.escape(s, quote=True)
-    return f"<b>{e(post['title'][:150])}</b>\n\n{e(post['body'][:650])}\n\n<a href=\"{e(item['link'])}\">Manba: {e(item['source'])}</a>\n\n👆 @M_technology_uz  Yangi kashfiyotlar, aqlli qurilmalar va sun\'iy intellekt — bir manzilda!"
+    return f"<b>{e(post['title'][:150])}</b>\n\n{e(post['body'][:650])}\n\n<a href=\"{e(item['link'])}\">Manba: {e(item['source'])}</a>\n\n👆 @M_technology_uz  Yangi kashfiyotlar, aqlli qurilmalar — bir manzilda!"
 
 def image_of(url):
     try: page = fetch(url).decode("utf-8", "replace")
