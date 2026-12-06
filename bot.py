@@ -85,7 +85,7 @@ def candidates(state):
     items = [i for i in items if i["link"] not in seen and (now - i["date"]).total_seconds() < MAX_AGE_H * 3600]
     last = {x["source"]: n for n, x in enumerate(state)}
     # eng uzoq ishlatilmagan manba birinchi, ichida eng yangisi
-    focus = len(state) % 3 != 2  # har 3 postdan 2 tasi robot, dron va tibbiyot texnikasi
+    focus = len(state) % 5 != 4  # har 5 postdan 4 tasi robot, dron va tibbiyot texnikasi, 1 tasi umumiy
     return sorted(items, key=lambda i: ((i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
 
 def write(item):
