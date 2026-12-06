@@ -179,7 +179,7 @@ def send(msg, url, vid=None):
 def main():
     state = json.load(open(STATE)) if os.path.exists(STATE) else []
     cands = candidates(state)[:15]
-    if datetime.now(timezone.utc).hour == 9 or os.environ.get("NASA"):  # kuniga bir marta (Toshkent 14:xx) NASA videosi
+    if os.environ.get("NASA") == "on":  # NASA videosi hozircha o'chirilgan (kuniga bir marta uchun: hour == 9 qo'shiladi)
         cands = nasa_videos(state) + cands
     for item in cands:
         try: post = write(item)
