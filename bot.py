@@ -114,8 +114,17 @@ def write(item):
     except ValueError:
         print("xom javob:", text[:300].replace("\n", " "), file=sys.stderr); raise
 
+META = re.compile(r"(xabar|manba|matn)\w*.{0,40}(qisqa|aytilmagan|berilmagan|keltirilmagan|ko'rsatilmagan)|tafsilot\w*.{0,30}(noma'lum|berilmagan|aytilmagan)", re.I)
+
+def _no_meta(body):
+    """AI ba'zan 'xabar qisqa, tafsilotlar noma'lum' kabi gap qo'shadi — bunday gaplarni olib tashlaymiz."""
+    parts = re.split(r"(?<=[.!?])\s+", body.strip())
+    keep = [p for p in parts if not META.search(p)]
+    return " ".join(keep) if keep else body
+
 def render(post, item):
     e = lambda s: html.escape(s, quote=True)
+    post = dict(post, body=_no_meta(post.get('body', '')))
     return f"<b>{e(post['title'][:150])}</b>\n\n{e(post['body'][:650])}\n\n👆 @M_technology_uz  Yangi kashfiyotlar, aqlli qurilmalar — bir manzilda!"
 
 def image_of(url):
