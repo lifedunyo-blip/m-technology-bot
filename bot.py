@@ -179,20 +179,29 @@ def send(msg, url, vid=None):
 RANK = '''Quyida texnologiya xabarlari sarlavhalari (raqamlangan). "M Technology" kanali kuniga atigi 3 ta post qiladi,
 shuning uchun eng QIZIQARLI, foydali va hayratlanarli texnologiya yangiliklarini tanla: sun'iy intellekt, robotlar,
 dronlar, yangi qurilmalar, kosmik texnika, tibbiy texnologiya, muhim ixtirolar. Mayda yangilanishlar, moliya, sud,
-reklama va zerikarli xabarlarni oxiriga qo'y. Faqat JSON qaytar: {"order": [eng yaxshisi, ..., eng yomoni]} (5 tagacha raqam).
+reklama va zerikarli xabarlarni oxiriga qo'y. "Kanalda yaqinda chiqqan" ro'yxatidagi voqea bilan bir xil (boshqa manbadan bo'lsa ham) xabarlarni umuman tanlama.
+Faqat JSON qaytar: {"order": [eng yaxshisi, ..., eng yomoni]} (5 tagacha raqam).
 '''
 
-def rank(cands):
+def rank(cands, state=()):
     """AI: nomzodlar ichidan eng qiziqarlilarini oldinga chiqaradi (xato bo'lsa — eski tartib)."""
     if len(cands) < 2:
         return cands
     try:
         lines = "\n".join(f"{i}. [{c['source']}] {c['title'][:160]}" for i, c in enumerate(cands))
+        recent = [x.get("title") for x in state if x.get("title")][-15:]
+        if recent:
+            lines += "\n\nKanalda yaqinda chiqqan:\n" + "\n".join("- " + r[:160] for r in recent)
         body = json.dumps({"model": MODEL, "max_tokens": 100, "messages": [{"role": "user", "content": RANK + "\n" + lines}]}).encode()
         r = json.loads(fetch("https://api.anthropic.com/v1/messages", body, {"x-api-key": os.environ["ANTHROPIC_API_KEY"],
             "anthropic-version": "2023-06-01", "content-type": "application/json"}))
         text = "".join(b.get("text", "") for b in r["content"])
-        order = [int(i) for i in json.loads(text[text.index("{"):text.rindex("}") + 1])["order"] if 0 <= int(i) < len(cands)]
+        try:
+            raw = json.loads(text[text.index("{"):text.rindex("}") + 1])["order"]
+        except (ValueError, KeyError):
+            raw = re.findall(r"\d+", text)
+            print("AI javobi:", text[:200].replace("\n", " "), file=sys.stderr)
+        order = [int(i) for i in raw if 0 <= int(i) < len(cands)]
         order = list(dict.fromkeys(order))
         print("AI tanlovi:", [cands[i]["title"][:60] for i in order[:3]], file=sys.stderr)
         return [cands[i] for i in order] + [c for i, c in enumerate(cands) if i not in order]
@@ -202,7 +211,7 @@ def rank(cands):
 
 def main():
     state = json.load(open(STATE)) if os.path.exists(STATE) else []
-    cands = rank(candidates(state)[:20])  # AI eng qiziqarlisini oldinga chiqaradi
+    cands = rank(candidates(state)[:20], state)  # AI eng qiziqarlisini oldinga chiqaradi
     if os.environ.get("NASA") == "on":  # NASA videosi hozircha o'chirilgan (kuniga bir marta uchun: hour == 9 qo'shiladi)
         cands = nasa_videos(state) + cands
     for item in cands:
@@ -217,7 +226,7 @@ def main():
                 return
             send(msg, item["link"], item.get("vid"))
         if not DRY:
-            state.append({"link": item["link"], "source": item["source"]})
+            state.append({"link": item["link"], "source": item["source"], **({"title": post.get("title", "")} if not post.get("skip") else {})})
             json.dump(state[-1000:], open(STATE, "w"), indent=0)
         if not post.get("skip"): return
     raise SystemExit("Yangi mos xabar topilmadi")
