@@ -192,7 +192,7 @@ def rank(cands, state=()):
         recent = [x.get("title") for x in state if x.get("title")][-15:]
         if recent:
             lines += "\n\nKanalda yaqinda chiqqan:\n" + "\n".join("- " + r[:160] for r in recent)
-        body = json.dumps({"model": MODEL, "max_tokens": 100, "messages": [{"role": "user", "content": RANK + "\n" + lines}]}).encode()
+        body = json.dumps({"model": MODEL, "max_tokens": 1500, "messages": [{"role": "user", "content": RANK + "\n" + lines}]}).encode()
         r = json.loads(fetch("https://api.anthropic.com/v1/messages", body, {"x-api-key": os.environ["ANTHROPIC_API_KEY"],
             "anthropic-version": "2023-06-01", "content-type": "application/json"}))
         text = "".join(b.get("text", "") for b in r["content"])
