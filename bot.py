@@ -34,7 +34,6 @@ FEEDS = {
     "OpenAI": "https://openai.com/news/rss.xml",
     "Google AI": "https://blog.google/technology/ai/rss/",
     "NVIDIA Blog": "https://blogs.nvidia.com/feed/",
-    "Robotics 24/7": "https://www.robotics247.com/rss",
 }
 VIDEO = {
     "Boston Dynamics": "https://www.youtube.com/feeds/videos.xml?channel_id=UC7vVhkEfw4nOGp8TyDk7RcQ",
@@ -48,7 +47,7 @@ VIDEO = {
     "TechCrunch video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCjyq_K1Xwfg8Lndy7lKMpA",
     "NASA video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLA_DiR1FfKNvjuUpBHmylQ",
 }
-PRIORITY = {"NVIDIA Blog", "Robotics 24/7", "GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering"}
+PRIORITY = {"NVIDIA Blog", "GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering"}
 # Foydalanuvchi bergan yetakchi kompaniyalar: ularning yangi mahsulot va texnologiya xabarlari birinchi navbatda olinadi
 LEADERS = {
     "robot": ["FANUC", "Yaskawa", "ABB", "Kawasaki", "Nachi", "Denso", "KUKA", "Mitsubishi Electric", "Epson", "Estun"],
