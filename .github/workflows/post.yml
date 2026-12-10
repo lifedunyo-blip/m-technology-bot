@@ -2,6 +2,7 @@ name: M Technology autopost
 on:
   schedule:
     - cron: "7 5,10,15 * * *"   # Toshkent: 10:07, 15:07, 20:07 (kuniga 3 ta, eng qiziqarlisi)
+    - cron: "50 11 10 12 *"   # bir martalik: 10-dekabr, Toshkent ~17:00 (sinov posti)
   workflow_dispatch:
     inputs:
       publish:
