@@ -267,13 +267,13 @@ def rank(cands, state=()):
 
 def main():
     state = json.load(open(STATE)) if os.path.exists(STATE) else []
-    slot_key = None
-    if os.environ.get("SLOT_GATE"):  # jadval soatma-soat ishga tushadi; post faqat 10, 15, 20 da (kechiksa 3 soat ichida)
-        tl = time.gmtime(time.time() + 5 * 3600)
-        due = [s for s in (10, 15, 20) if s <= tl.tm_hour < s + 3]
+    # post faqat 10, 15, 20 slotlarida (kechiksa 3 soat ichida); qo'lda chiqarilgan post ham slotni band qiladi
+    tl = time.gmtime(time.time() + 5 * 3600)
+    due = [s for s in (10, 15, 20) if s <= tl.tm_hour < s + 3]
+    slot_key = time.strftime("%Y%m%d", tl) + f"-{due[0]}" if due else None
+    if os.environ.get("SLOT_GATE"):  # jadval har 15 daqiqada ishga tushadi
         if not due:
             print("Hozir post vaqti emas"); return
-        slot_key = time.strftime("%Y%m%d", tl) + f"-{due[0]}"
         if any(isinstance(x, dict) and x.get("slot") == slot_key for x in state):
             print("Bu vaqt uchun post allaqachon chiqqan:", slot_key); return
     cands = rank(candidates(state)[:20], state)  # AI eng qiziqarlisini oldinga chiqaradi
