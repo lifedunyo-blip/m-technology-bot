@@ -270,7 +270,7 @@ def main():
             sent = False
             if ready:
                 try:
-                    tg_video(msg + (f"\n\n🎥 <i>{html.escape(ready[1])}</i>" if ready[1] else ""), ready[0])
+                    tg_video(msg, ready[0])
                     sent = True
                 except Exception as e:
                     print("Telegram video xatosi, rasm bilan yuboriladi:", e, file=sys.stderr)
