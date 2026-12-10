@@ -560,11 +560,8 @@ def fetch_img(url):
         return None
 
 
-def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None):
-    """Bitta yangilik -> Instagram (ovozsiz, musiqali): ertalab va kunduzi Reels, kechqurun video-istoriya.
-    Video manbasi: 1) NASA, 2) yangilik sahifasidagi rasmiy video (manbasi yoziladi), 3) Pixabay bepul video, 4) yangilik rasmi."""
-    s = slot()
-    story = s == 'story'
+def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=print):
+    """Video tayyorlaydi (Telegram va Instagram uchun). Manba: NASA -> sahifaning rasmiy videosi -> Pixabay -> rasm."""
     media, credit = None, ''
     try:
         src = None
@@ -572,17 +569,29 @@ def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None)
             with urllib.request.urlopen(urllib.request.Request(vid, headers=_ua()), timeout=120) as r:
                 src, credit = r.read(), 'Video: NASA'
         else:
-            got = page_video(page) or stock_video(q)  # 1) yangilikning o'z rasmiy videosi, 2) Pixabay
+            got = page_video(page) or stock_video(q)
             if got:
                 src, credit = got
         if src:
             media = clip_video(src, title, body, credit, story)
     except Exception as e:
-        log(f'Haqiqiy video bo\'lmadi, rasmdan qilinadi: {e}')
+        log(f"Haqiqiy video bo'lmadi, rasmdan qilinadi: {e}")
+        credit = ''
     if media is None:
-        img = fetch_img(img_url)
-        media = video(img, title, story=story)
-    log(f'Instagram ({s}): {"video " + credit if credit else "rasmli video"}, qidiruv: {q}')
+        media = video(fetch_img(img_url), title, story=story)
+    log(f'Video tayyor: {credit or "rasmli video"}, qidiruv: {q}')
+    return media, credit
+
+
+def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None, ready=None):
+    """Bitta yangilik -> Instagram (ovozsiz, musiqali): ertalab va kunduzi Reels, kechqurun video-istoriya.
+    ready=(video, manba) berilsa, qayta yasalmaydi (Telegram uchun yasalgani ishlatiladi)."""
+    s = slot()
+    story = s == 'story'
+    if ready and not story:
+        media, credit = ready
+    else:
+        media, credit = build(title, body, img_url, q, vid, page, story, log)
     if dry:
         open('ig_test.mp4', 'wb').write(media)
         log(f'Instagram sinov: {len(media)} bayt tayyor, akkaunt: {whoami()}')
