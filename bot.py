@@ -33,6 +33,8 @@ FEEDS = {
     "Electrek": "https://electrek.co/feed/",
     "OpenAI": "https://openai.com/news/rss.xml",
     "Google AI": "https://blog.google/technology/ai/rss/",
+    "NVIDIA Blog": "https://blogs.nvidia.com/feed/",
+    "Robotics 24/7": "https://www.robotics247.com/rss",
 }
 VIDEO = {
     "Boston Dynamics": "https://www.youtube.com/feeds/videos.xml?channel_id=UC7vVhkEfw4nOGp8TyDk7RcQ",
@@ -46,7 +48,30 @@ VIDEO = {
     "TechCrunch video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCjyq_K1Xwfg8Lndy7lKMpA",
     "NASA video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLA_DiR1FfKNvjuUpBHmylQ",
 }
-PRIORITY = {"GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering"}
+PRIORITY = {"NVIDIA Blog", "Robotics 24/7", "GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering"}
+# Foydalanuvchi bergan yetakchi kompaniyalar: ularning yangi mahsulot va texnologiya xabarlari birinchi navbatda olinadi
+LEADERS = {
+    "robot": ["FANUC", "Yaskawa", "ABB", "Kawasaki", "Nachi", "Denso", "KUKA", "Mitsubishi Electric", "Epson", "Estun"],
+    "dron": ["DJI", "Autel", "Skydio", "Parrot", "XAG", "JOUAV", "Draganfly", "EHang", "AeroVironment", "Insitu"],
+    "tibbiy texnika": ["Medtronic", "Johnson & Johnson", "J&J", "Medline", "Siemens Healthineers", "Stryker", "Abbott",
+                       "GE HealthCare", "Philips", "Boston Scientific", "Becton Dickinson", "BD "],
+    "AI": ["Anthropic", "Claude", "OpenAI", "ChatGPT", "Databricks", "Waymo", "Anduril", "Scale AI", "Mistral",
+           "Perplexity", "Safe Superintelligence", "ElevenLabs", "Gemini", "DeepMind"],
+    "chip": ["NVIDIA", "TSMC", "Broadcom", "Samsung", "ASML", "SK Hynix", "Micron", "AMD", "Applied Materials", "Lam Research"],
+    "elektromobil": ["BYD", "Tesla", "Geely", "Wuling", "BMW", "Volkswagen", "Li Auto", "Leapmotor", "AITO", "XPeng"],
+    "dori": ["Roche", "Eli Lilly", "Merck", "Pfizer", "AbbVie", "AstraZeneca", "Novartis", "Novo Nordisk", "Sanofi"],
+    "kasalxona": ["Mayo Clinic", "Toronto General", "Cleveland Clinic", "Karolinska", "Massachusetts General",
+                  "Johns Hopkins", "Sheba", "Charité", "University Hospital Zurich", "Singapore General"],
+    "gumanoid": ["AgiBot", "Unitree", "Galbot", "UBTECH", "Leju", "Optimus", "Figure AI", "Agility Robotics"],
+}
+LEADER_RE = re.compile("|".join(
+    (re.escape(n) if not n[0].isalpha() or not n[-1].isalnum() else r"\b" + re.escape(n) + r"\b")
+    for ns in LEADERS.values() for n in ns))
+
+def leader(i):
+    """Xabar yetakchi kompaniyalardan biri haqidami (sarlavha yoki matn boshida)."""
+    return bool(LEADER_RE.search(i.get("title", "") + " " + i.get("text", "")[:600]))
+
 CHANNEL = os.environ.get("CHANNEL", "@M_technology_uz")
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 DRY = os.environ.get("DRY_RUN", "1") != "0"
@@ -109,7 +134,7 @@ def candidates(state):
     last = {x["source"]: n for n, x in enumerate(state)}
     # eng uzoq ishlatilmagan manba birinchi, ichida eng yangisi
     focus = len(state) % 5 != 4  # har 5 postdan 4 tasi robot, dron va tibbiyot texnikasi, 1 tasi umumiy
-    return sorted(items, key=lambda i: ((i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
+    return sorted(items, key=lambda i: (not leader(i), (i["source"] in PRIORITY) != focus, last.get(i["source"], -1), -i["date"].timestamp()))
 
 def write(item):
     body = json.dumps({"model": MODEL, "max_tokens": 1500, "system": PROMPT, "messages": [{"role": "user",
@@ -210,7 +235,8 @@ RANK = '''Quyida texnologiya xabarlari sarlavhalari (raqamlangan). "M Technology
 shuning uchun eng QIZIQARLI, foydali va hayratlanarli texnologiya yangiliklarini tanla. Ustuvorlik tartibi:
 1) gadjetlar (telefon, noutbuk, aqlli soat — ayniqsa iPhone, Samsung, Xiaomi, Google Pixel); 2) sun'iy intellekt (ChatGPT, Claude, Gemini, yangi AI xizmatlari);
 3) robotlar, dronlar, elektromobillar, mudofaa texnologiyalari (dronga qarshi tizimlar — faqat texnika); 4) kosmos; 5) tibbiy texnologiya. Urush voqealari va siyosat — oxiriga. Ko'pchilik tanigan brend va mahsulotlar oldinga. Mayda yangilanishlar, moliya, sud,
-reklama va zerikarli xabarlarni oxiriga qo'y. "Kanalda yaqinda chiqqan" ro'yxatidagi voqea bilan bir xil (boshqa manbadan bo'lsa ham) xabarlarni umuman tanlama.
+reklama va zerikarli xabarlarni oxiriga qo'y. ★ belgili xabarlar dunyodagi yetakchi kompaniyalar (FANUC, KUKA, DJI, Medtronic, NVIDIA, OpenAI, Anthropic, Tesla, BYD,
+Unitree va boshqalar) haqida — ulardagi YANGI mahsulot, texnologiya va foydali ma'lumotni oldinga qo'y (moliya, aksiya, sud xabarlarini emas). "Kanalda yaqinda chiqqan" ro'yxatidagi voqea bilan bir xil (boshqa manbadan bo'lsa ham) xabarlarni umuman tanlama.
 Faqat JSON qaytar: {"order": [eng yaxshisi, ..., eng yomoni]} (5 tagacha raqam).
 '''
 
@@ -219,7 +245,7 @@ def rank(cands, state=()):
     if len(cands) < 2:
         return cands
     try:
-        lines = "\n".join(f"{i}. [{c['source']}] {c['title'][:160]}" for i, c in enumerate(cands))
+        lines = "\n".join(f"{i}. {'★ ' if leader(c) else ''}[{c['source']}] {c['title'][:160]}" for i, c in enumerate(cands))
         recent = [x.get("title") for x in state if x.get("title")][-15:]
         if recent:
             lines += "\n\nKanalda yaqinda chiqqan:\n" + "\n".join("- " + r[:160] for r in recent)
