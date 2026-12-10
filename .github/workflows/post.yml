@@ -1,7 +1,7 @@
 name: M Technology autopost
 on:
   schedule:
-    - cron: "7 5-17 * * *"   # soatma-soat (Toshkent 10:07-22:07); bot o'zi faqat 10, 15, 20 da post qiladi — GitHub kechiksa ham o'tkazib yubormaydi
+    - cron: "7,22,37,52 5-17 * * *"   # har 15 daqiqada (Toshkent 10:07-22:52); bot o'zi faqat 10, 15, 20 slotlarida bir martadan post qiladi — GitHub ba'zi ishga tushirishlarni tashlab ketsa ham post qolib ketmaydi
   workflow_dispatch:
     inputs:
       publish:
