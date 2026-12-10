@@ -102,8 +102,8 @@ def whoami():
 
 
 # ---------- Matn ----------
-def caption(title, body):
-    return (f"{title}\n\n{body}\n\n💬 Siz bu haqda nima deysiz? Fikringizni izohda yozing 👇\n\n"
+def caption(title, body, hook=None):
+    return ((f"{hook} ⚡\n\n" if hook else '') + f"{title}\n\n{body}\n\n💬 Siz bu haqda nima deysiz? Fikringizni izohda yozing 👇\n\n"
             f"Barcha yangiliklar Telegram'da: @M_technology_uz\n\n{TAGS}")[:2100]
 
 
@@ -472,15 +472,21 @@ def page_video(url):
     return None
 
 
-def _sub_png(text, path, W=1080):
-    f = _fc(66)
+def _sub_png(words, hi, path, W=1080):
+    """Ixcham bir qatorli subtitr: oq harflar, hozirgi so'z to'q sariq (shatterlab uslubi)."""
+    size = 60
+    f = _fc(size)
     d = ImageDraw.Draw(Image.new('RGBA', (1, 1)))
-    lines = _wrap(d, text, f, W - 140, 2)
-    im = Image.new('RGBA', (W, 200), (0, 0, 0, 0))
+    while size > 36 and d.textlength(' '.join(words), font=f) > W - 120:
+        size -= 4
+        f = _fc(size)
+    im = Image.new('RGBA', (W, 120), (0, 0, 0, 0))
     dd = ImageDraw.Draw(im)
-    for k, l in enumerate(lines):
-        dd.text((W // 2, 50 + k * 80), l, font=f, fill=(255, 214, 10, 255), anchor='mm',
-                stroke_width=7, stroke_fill=(0, 0, 0, 255))
+    x = (W - d.textlength(' '.join(words), font=f)) / 2
+    for k, w in enumerate(words):
+        dd.text((x, 60), w, font=f, anchor='lm', fill=(OR + (255,)) if k == hi else (255, 255, 255, 255),
+                stroke_width=5, stroke_fill=(0, 0, 0, 230))
+        x += d.textlength(w + ' ', font=f)
     im.save(path)
 
 
@@ -510,9 +516,9 @@ def clip_video(src, title, body, credit='', story=False):
     bd.text((W // 2, H - 90), "Batafsil — izohda" if not story else "Batafsil Telegram'da: @M_technology_uz",
             font=_f(32), fill=(240, 240, 245, 255), anchor='mm')
     base.save(f'{d0}/base.png')
-    # subtitr bo'laklari (3 so'zdan), vaqti matn uzunligiga qarab
-    chunks = [' '.join(words[i:i + 3]) for i in range(0, len(words), 3)] or [title]
-    lens = [len(c) + 2 for c in chunks]
+    # subtitr: 4 so'zli qator, har bir so'z navbat bilan to'q sariq bo'ladi; vaqt so'z uzunligiga qarab
+    words = words or title.split()
+    lens = [len(w) + 2 for w in words]
     span = seconds - 2.2
     t0, acc, times = 1.0, 0, []
     for L in lens:
@@ -520,9 +526,12 @@ def clip_video(src, title, body, credit='', story=False):
         acc += L
         times.append((a1, t0 + span * acc / sum(lens)))
     inputs = ['-stream_loop', '-1', '-i', f'{d0}/src.mp4', '-i', f'{d0}/base.png']
-    for k, c in enumerate(chunks):
-        _sub_png(c, f'{d0}/s{k}.png')
+    chunks = []
+    for k in range(len(words)):
+        g0 = k - k % 4
+        _sub_png(words[g0:g0 + 4], k - g0, f'{d0}/s{k}.png')
         inputs += ['-i', f'{d0}/s{k}.png']
+        chunks.append(k)
     inputs += ['-i', f'{d0}/a.wav']
     try:
         wh = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
@@ -538,7 +547,7 @@ def clip_video(src, title, body, credit='', story=False):
         fc = f'[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1[v0];[v0][1:v]overlay=0:0[b0]'
     last = 'b0'
     for k, (a1, b1) in enumerate(times):
-        fc += f";[{last}][{k + 2}:v]overlay=0:1440:enable='between(t,{a1:.2f},{b1:.2f})'[b{k + 1}]"
+        fc += f";[{last}][{k + 2}:v]overlay=0:1300:enable='between(t,{a1:.2f},{b1:.2f})'[b{k + 1}]"
         last = f'b{k + 1}'
     fc += f';[{last}]format=yuv420p[vo]'
     cmd = ['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-filter_complex', fc, '-map', '[vo]',
@@ -560,7 +569,7 @@ def fetch_img(url):
         return None
 
 
-def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=print):
+def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=print, hook=None):
     """Video tayyorlaydi (Telegram va Instagram uchun). Manba: NASA -> sahifaning rasmiy videosi -> Pixabay -> rasm."""
     media, credit = None, ''
     try:
@@ -573,17 +582,17 @@ def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=pr
             if got:
                 src, credit = got
         if src:
-            media = clip_video(src, title, body, credit, story)
+            media = clip_video(src, (hook or title), body, credit, story)
     except Exception as e:
         log(f"Haqiqiy video bo'lmadi, rasmdan qilinadi: {e}")
         credit = ''
     if media is None:
-        media = video(fetch_img(img_url), title, story=story)
+        media = video(fetch_img(img_url), (hook or title), story=story)
     log(f'Video tayyor: {credit or "rasmli video"}, qidiruv: {q}')
     return media, credit
 
 
-def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None, ready=None):
+def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None, ready=None, hook=None):
     """Bitta yangilik -> Instagram (ovozsiz, musiqali): ertalab va kunduzi Reels, kechqurun video-istoriya.
     ready=(video, manba) berilsa, qayta yasalmaydi (Telegram uchun yasalgani ishlatiladi)."""
     s = slot()
@@ -591,13 +600,13 @@ def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None,
     if ready and not story:
         media, credit = ready
     else:
-        media, credit = build(title, body, img_url, q, vid, page, story, log)
+        media, credit = build(title, body, img_url, q, vid, page, story, log, hook)
     if dry:
         open('ig_test.mp4', 'wb').write(media)
         log(f'Instagram sinov: {len(media)} bayt tayyor, akkaunt: {whoami()}')
         return None
     url = upload(media, 'mp4', 'video/mp4')
-    cap = caption(title, body)
+    cap = caption(title, body, hook)
     if story:
         r = _publish({'video_url': url, 'media_type': 'STORIES'})
     else:
