@@ -380,6 +380,141 @@ def video(img, title, seconds=12, story=False):
     return open(f'{d0}/o.mp4', 'rb').read()
 
 
+# ---------- Haqiqiy video (Pexels bepul kutubxonasi / NASA) + subtitr ----------
+def _ua():
+    return {'User-Agent': 'Mozilla/5.0 (m-technology-bot)'}
+
+
+def stock_video(q):
+    """Mavzuga mos bepul video: Pixabay (Content License — bepul, ruxsatsiz) yoki Pexels. (bayt, manba) qaytaradi."""
+    import random
+    qs = [q] + ([q.split()[-1]] if q and len(q.split()) > 1 else [])
+    rnd = random.Random(int(time.time() // 3600))
+    pk = os.environ.get('PIXABAY_API_KEY', '').strip()
+    for qq in (qs if pk and q else []):
+        try:
+            r = _req('https://pixabay.com/api/videos/?' + urllib.parse.urlencode(
+                {'key': pk, 'q': qq[:100], 'safesearch': 'true', 'per_page': 20, 'order': 'popular'}), headers=_ua())
+        except Exception as e:
+            print('Pixabay xatosi:', e)
+            continue
+        hits = [h for h in r.get('hits', []) if h.get('duration', 0) >= 6]
+        top = hits[:6]
+        rnd.shuffle(top)
+        for h in top:
+            v = h.get('videos', {})
+            f = next((v[k] for k in ('medium', 'large', 'small') if v.get(k, {}).get('url') and 0 < v[k].get('size', 0) < 60_000_000), None)
+            if not f:
+                continue
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f['url'], headers=_ua()), timeout=120) as resp:
+                    data = resp.read()
+                if len(data) > 200000:
+                    return data, 'Video: ' + (h.get('user') or 'Pixabay') + ' / Pixabay'
+            except Exception as e:
+                print('Pixabay video yuklanmadi:', e)
+    key = os.environ.get('PEXELS_API_KEY', '').strip()
+    for qq in (qs if key and q else []):
+        try:
+            r = _req('https://api.pexels.com/videos/search?' + urllib.parse.urlencode(
+                {'query': qq, 'orientation': 'portrait', 'per_page': 15, 'size': 'medium'}), headers=dict(_ua(), Authorization=key))
+        except Exception as e:
+            print('Pexels xatosi:', e)
+            continue
+        top = [v for v in r.get('videos', []) if v.get('duration', 0) >= 6][:6]
+        rnd.shuffle(top)
+        for v in top:
+            files = [f for f in v.get('video_files', []) if f.get('file_type') == 'video/mp4' and f.get('height')
+                     and f['height'] >= 1280]
+            if not files:
+                continue
+            f = min(files, key=lambda f: abs(f['height'] - 1920))
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f['link'], headers=_ua()), timeout=120) as resp:
+                    data = resp.read()
+                if len(data) > 200000:
+                    return data, 'Video: ' + (v.get('user') or {}).get('name', 'Pexels') + ' / Pexels'
+            except Exception as e:
+                print('Pexels video yuklanmadi:', e)
+    return None
+
+
+def _sub_png(text, path, W=1080):
+    f = _fc(66)
+    d = ImageDraw.Draw(Image.new('RGBA', (1, 1)))
+    lines = _wrap(d, text, f, W - 140, 2)
+    im = Image.new('RGBA', (W, 200), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(im)
+    for k, l in enumerate(lines):
+        dd.text((W // 2, 50 + k * 80), l, font=f, fill=(255, 214, 10, 255), anchor='mm',
+                stroke_width=7, stroke_fill=(0, 0, 0, 255))
+    im.save(path)
+
+
+def clip_video(src, title, body, credit='', story=False):
+    """Haqiqiy video ustiga: tepada katta sarlavha, pastda so'zma-so'z subtitr (sariq), orqada musiqa. Ovoz yo'q."""
+    import numpy as np
+    W, H, SR = 1080, 1920, 44100
+    d0 = tempfile.mkdtemp()
+    open(f'{d0}/src.mp4', 'wb').write(src)
+    words = re.sub(r'\s+', ' ', body).strip().split()
+    seconds = max(10.0, min(30.0, len(words) * 0.42 + 3))
+    with wave.open(f'{d0}/a.wav', 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(music(seconds, SR, seed=int(time.time() // 86400) + (1 if story else 0)))
+    # statik qatlam: tepadan va pastdan soya + M TECHNOLOGY + sarlavha + manba
+    g = np.zeros((H, W, 4), np.uint8)
+    ys = np.arange(H)
+    a = np.clip((700 - ys) / 700, 0, 1) ** 1.2 * 215 + np.clip((ys - 1250) / 670, 0, 1) ** 1.5 * 190
+    g[..., 3] = np.clip(a, 0, 255)[:, None].astype(np.uint8)
+    base = Image.fromarray(g, 'RGBA')
+    lay, rows = headline_layer(title, W, 700, 150)
+    base.alpha_composite(lay.crop((0, 0, W, 700)), (0, 0))
+    bd = ImageDraw.Draw(base)
+    _brand(bd, 50, 60)
+    if credit:
+        bd.text((W - 30, H - 40), credit, font=_f(24, False), fill=(220, 220, 230, 200), anchor='rs')
+    bd.text((W // 2, H - 90), "Batafsil — izohda" if not story else "Batafsil Telegram'da: @M_technology_uz",
+            font=_f(32), fill=(240, 240, 245, 255), anchor='mm')
+    base.save(f'{d0}/base.png')
+    # subtitr bo'laklari (3 so'zdan), vaqti matn uzunligiga qarab
+    chunks = [' '.join(words[i:i + 3]) for i in range(0, len(words), 3)] or [title]
+    lens = [len(c) + 2 for c in chunks]
+    span = seconds - 2.2
+    t0, acc, times = 1.0, 0, []
+    for L in lens:
+        a1 = t0 + span * acc / sum(lens)
+        acc += L
+        times.append((a1, t0 + span * acc / sum(lens)))
+    inputs = ['-stream_loop', '-1', '-i', f'{d0}/src.mp4', '-i', f'{d0}/base.png']
+    for k, c in enumerate(chunks):
+        _sub_png(c, f'{d0}/s{k}.png')
+        inputs += ['-i', f'{d0}/s{k}.png']
+    inputs += ['-i', f'{d0}/a.wav']
+    try:
+        wh = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+                                      'stream=width,height', '-of', 'csv=p=0', f'{d0}/src.mp4']).decode().split(',')
+        landscape = int(wh[0]) > int(wh[1])
+    except Exception:
+        landscape = False
+    if landscape:  # gorizontal video: o'rtada to'liq, orqasida xira kattalashtirilgan nusxasi
+        fc = (f'[0:v]fps=30,split[x][y];[x]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},'
+              f'scale=270:480,boxblur=12:2,scale={W}:{H},eq=brightness=-0.12[bg];'
+              f'[y]scale={W}:-2[fg];[bg][fg]overlay=0:(H-h)/2+60,setsar=1[v0];[v0][1:v]overlay=0:0[b0]')
+    else:
+        fc = f'[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1[v0];[v0][1:v]overlay=0:0[b0]'
+    last = 'b0'
+    for k, (a1, b1) in enumerate(times):
+        fc += f";[{last}][{k + 2}:v]overlay=0:1440:enable='between(t,{a1:.2f},{b1:.2f})'[b{k + 1}]"
+        last = f'b{k + 1}'
+    fc += f';[{last}]format=yuv420p[vo]'
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-filter_complex', fc, '-map', '[vo]',
+           '-map', f'{len(chunks) + 2}:a', '-t', f'{seconds:.2f}', '-c:v', 'libx264', '-preset', 'veryfast',
+           '-crf', '22', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', f'{d0}/o.mp4']
+    subprocess.run(cmd, check=True, timeout=600)
+    return open(f'{d0}/o.mp4', 'rb').read()
+
+
 # ---------- Asosiy ----------
 def fetch_img(url):
     if not url:
@@ -392,20 +527,38 @@ def fetch_img(url):
         return None
 
 
-def run(title, body, img_url, dry=False, log=print):
-    """Bitta yangilik -> Instagram: ertalab va kunduzi musiqali Reels, kechqurun video-istoriya (ovozsiz)."""
+def run(title, body, img_url, dry=False, log=print, q=None, vid=None):
+    """Bitta yangilik -> Instagram (ovozsiz, musiqali): ertalab va kunduzi Reels, kechqurun video-istoriya.
+    Video manbasi: 1) yangilikning o'z ochiq videosi (NASA), 2) Pexels'dagi mos bepul video, 3) yangilik rasmi."""
     s = slot()
-    img = fetch_img(img_url)
-    log(f'Instagram ({s}): rasm {"bor" if img else "yoq"}')
-    media = video(img, title, story=(s == 'story'))
+    story = s == 'story'
+    media, credit = None, ''
+    try:
+        src = None
+        if vid:
+            with urllib.request.urlopen(urllib.request.Request(vid, headers=_ua()), timeout=120) as r:
+                src, credit = r.read(), 'Video: NASA'
+        else:
+            got = stock_video(q)
+            if got:
+                src, credit = got
+        if src:
+            media = clip_video(src, title, body, credit, story)
+    except Exception as e:
+        log(f'Haqiqiy video bo\'lmadi, rasmdan qilinadi: {e}')
+    if media is None:
+        img = fetch_img(img_url)
+        media = video(img, title, story=story)
+    log(f'Instagram ({s}): {"video " + credit if credit else "rasmli video"}, qidiruv: {q}')
     if dry:
         open('ig_test.mp4', 'wb').write(media)
         log(f'Instagram sinov: {len(media)} bayt tayyor, akkaunt: {whoami()}')
         return None
     url = upload(media, 'mp4', 'video/mp4')
-    if s == 'story':
+    cap = caption(title, body) + (f"\n\n🎥 {credit}" if credit else '')
+    if story:
         r = _publish({'video_url': url, 'media_type': 'STORIES'})
     else:
-        r = _publish({'video_url': url, 'media_type': 'REELS', 'caption': caption(title, body), 'share_to_feed': 'true'})
+        r = _publish({'video_url': url, 'media_type': 'REELS', 'caption': cap[:2200], 'share_to_feed': 'true'})
     log(f'Instagram {s}: joylandi ({r})')
     return r
