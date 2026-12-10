@@ -1,8 +1,7 @@
 name: M Technology autopost
 on:
   schedule:
-    - cron: "7 5,10,15 * * *"   # Toshkent: 10:07, 15:07, 20:07 (kuniga 3 ta, eng qiziqarlisi)
-    - cron: "50 11 10 12 *"   # bir martalik: 10-dekabr, Toshkent ~17:00 (sinov posti)
+    - cron: "7 5-17 * * *"   # soatma-soat (Toshkent 10:07-22:07); bot o'zi faqat 10, 15, 20 da post qiladi — GitHub kechiksa ham o'tkazib yubormaydi
   workflow_dispatch:
     inputs:
       publish:
@@ -31,6 +30,7 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           IG_SLOT: ${{ inputs.ig_slot }}
+          SLOT_GATE: ${{ github.event_name == 'schedule' && '1' || '' }}
           IG_TEST: ${{ inputs.ig_slot }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
