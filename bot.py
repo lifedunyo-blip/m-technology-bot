@@ -244,13 +244,13 @@ def main():
                 print("video:", item.get("vid"), "rasm:", img)
                 if os.environ.get("IG_TEST"):
                     import mig
-                    mig.run(post["title"], _no_meta(post.get("body", "")), img, dry=True, q=post.get("q"), vid=item.get("vid"))
+                    mig.run(post["title"], _no_meta(post.get("body", "")), img, dry=True, q=post.get("q"), vid=item.get("vid"), page=item["link"])
                 return
             send(msg, item["link"], item.get("vid"))
             try:  # Instagram (@mtechnology.uz): xato bo'lsa ham Telegram posti joyida qoladi
                 import mig
                 if mig.enabled():
-                    mig.run(post["title"], _no_meta(post.get("body", "")), image_of(item["link"]), q=post.get("q"), vid=item.get("vid"))
+                    mig.run(post["title"], _no_meta(post.get("body", "")), image_of(item["link"]), q=post.get("q"), vid=item.get("vid"), page=item["link"])
             except Exception as e:
                 print("Instagram xatosi:", e, file=sys.stderr)
         if not DRY:
