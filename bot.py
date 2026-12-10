@@ -141,9 +141,26 @@ def write(item):
     r = json.loads(fetch("https://api.anthropic.com/v1/messages", body, {"x-api-key": os.environ["ANTHROPIC_API_KEY"],
         "anthropic-version": "2023-06-01", "content-type": "application/json"}))
     text = "".join(b.get("text", "") for b in r["content"])
-    try: return json.loads(text[text.index("{"):text.rindex("}") + 1])
+    try: post = json.loads(text[text.index("{"):text.rindex("}") + 1])
     except ValueError:
         print("xom javob:", text[:300].replace("\n", " "), file=sys.stderr); raise
+    return {k: (latin(v) if isinstance(v, str) and k != "q" else v) for k, v in post.items()}
+
+_CYR = dict(zip("абвгдезийклмнопрстуфхцчшщъыьэюяёўқғҳж",
+                ["a", "b", "v", "g", "d", "e", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "x", "ts",
+                 "ch", "sh", "sh", "'", "i", "", "e", "yu", "ya", "yo", "o'", "q", "g'", "h", "j"]))
+
+def latin(s):
+    """Kanal lotin yozuvida: AI adashib kirill harf aralashtirsa (masalan 'olади'), lotinga o'giradi."""
+    if not re.search("[\u0400-\u04ff]", s): return s
+    out = []
+    for ch in s:
+        lo = ch.lower()
+        if lo in _CYR:
+            r = _CYR[lo]
+            out.append(r.capitalize() if ch != lo else r)
+        else: out.append(ch)
+    return "".join(out)
 
 META = re.compile(r"(xabar|manba|matn)\w*.{0,40}(qisqa|aytilmagan|berilmagan|keltirilmagan|ko'rsatilmagan)|tafsilot\w*.{0,30}(noma'lum|berilmagan|aytilmagan)", re.I)
 
