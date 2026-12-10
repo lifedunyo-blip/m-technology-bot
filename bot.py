@@ -193,6 +193,19 @@ def send(msg, url, vid=None):
     except urllib.error.HTTPError as e:
         raise SystemExit(f"Telegram xatosi: {e.code} {e.read().decode(errors='replace')}")
 
+def tg_video(caption, data):
+    """Tayyor videoni kanalga yuklaydi (multipart sendVideo)."""
+    bd = "----mtech" + str(int(time.time() * 1000))
+    body = b""
+    for k, v in {"chat_id": CHANNEL, "caption": caption[:1024], "parse_mode": "HTML", "supports_streaming": "true",
+                 "width": "1080", "height": "1920"}.items():
+        body += f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+    body += f'--{bd}\r\nContent-Disposition: form-data; name="video"; filename="mtech.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode() + data + f"\r\n--{bd}--\r\n".encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendVideo", data=body,
+                                 headers={"Content-Type": "multipart/form-data; boundary=" + bd})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        return json.loads(r.read())
+
 RANK = '''Quyida texnologiya xabarlari sarlavhalari (raqamlangan). "M Technology" kanali kuniga atigi 3 ta post qiladi,
 shuning uchun eng QIZIQARLI, foydali va hayratlanarli texnologiya yangiliklarini tanla. Ustuvorlik tartibi:
 1) gadjetlar (telefon, noutbuk, aqlli soat — ayniqsa iPhone, Samsung, Xiaomi, Google Pixel); 2) sun'iy intellekt (ChatGPT, Claude, Gemini, yangi AI xizmatlari);
@@ -246,11 +259,27 @@ def main():
                     import mig
                     mig.run(post["title"], _no_meta(post.get("body", "")), img, dry=True, q=post.get("q"), vid=item.get("vid"), page=item["link"])
                 return
-            send(msg, item["link"], item.get("vid"))
+            body_ = _no_meta(post.get("body", ""))
+            img_ = image_of(item["link"])
+            ready = None
+            try:  # bitta video: Telegram va Instagram uchun (haqiqiy video yoki rasmdan)
+                import mig
+                ready = mig.build(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"])
+            except Exception as e:
+                print("Video tayyorlanmadi:", e, file=sys.stderr)
+            sent = False
+            if ready:
+                try:
+                    tg_video(msg + (f"\n\n🎥 <i>{html.escape(ready[1])}</i>" if ready[1] else ""), ready[0])
+                    sent = True
+                except Exception as e:
+                    print("Telegram video xatosi, rasm bilan yuboriladi:", e, file=sys.stderr)
+            if not sent:
+                send(msg, item["link"], item.get("vid"))
             try:  # Instagram (@mtechnology.uz): xato bo'lsa ham Telegram posti joyida qoladi
                 import mig
                 if mig.enabled():
-                    mig.run(post["title"], _no_meta(post.get("body", "")), image_of(item["link"]), q=post.get("q"), vid=item.get("vid"), page=item["link"])
+                    mig.run(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"], ready=ready)
             except Exception as e:
                 print("Instagram xatosi:", e, file=sys.stderr)
         if not DRY:
