@@ -8,6 +8,10 @@ on:
         description: "Kanalga joylansinmi?"
         type: boolean
         default: false
+      ig_slot:
+        description: "Instagram sinovi: post / reel / story (bo'sh — vaqtga qarab)"
+        type: string
+        default: ""
 permissions:
   contents: write
 concurrency: post
@@ -17,12 +21,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pip install edge-tts pillow
       - run: python bot.py
         env:
+          IG_PAGE_TOKEN: ${{ secrets.IG_PAGE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          IG_SLOT: ${{ inputs.ig_slot }}
+          IG_TEST: ${{ inputs.ig_slot }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           NASA: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.publish) && '0' || '1' }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.ig_slot != ''
+        with:
+          name: ig-test
+          path: ig_test.*
+          if-no-files-found: ignore
       - run: |
           git config user.name "m-bot"
           git config user.email "m-bot@users.noreply.github.com"
