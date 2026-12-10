@@ -439,6 +439,39 @@ def stock_video(q):
     return None
 
 
+def page_video(url):
+    """Yangilik sahifasining o'z videosi (og:video yoki <video>/<source> .mp4) — rasmiy manbadan. YouTube olinmaydi."""
+    if not url or 'youtube.com' in url or 'youtu.be' in url:
+        return None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=_ua()), timeout=40) as r:
+            page = r.read(3_000_000).decode('utf-8', 'replace')
+    except Exception as e:
+        print('Sahifa ochilmadi:', e)
+        return None
+    import html as _h
+    cands = []
+    for m in re.finditer(r'<meta[^>]+(?:property|name)=["\'](?:og:video(?::secure_url|:url)?|twitter:player:stream)["\'][^>]*>', page, re.I):
+        c = re.search(r'content=["\']([^"\']+)', m.group(0))
+        if c:
+            cands.append(c.group(1))
+    cands += re.findall(r'<(?:video|source)[^>]+src=["\']([^"\']+\.mp4[^"\']*)', page, re.I)
+    for c in cands:
+        c = _h.unescape(c)
+        if c.startswith('//'):
+            c = 'https:' + c
+        if not c.startswith('http') or 'youtube' in c or not re.search(r'\.mp4(\?|$)', c, re.I):
+            continue
+        try:
+            with urllib.request.urlopen(urllib.request.Request(c, headers=_ua()), timeout=120) as r:
+                data = r.read(70_000_000)
+            if data[4:8] == b'ftyp' and len(data) > 300000:
+                return data, 'Video: ' + urllib.parse.urlparse(url).netloc.replace('www.', '')
+        except Exception as e:
+            print('Sahifa videosi yuklanmadi:', e)
+    return None
+
+
 def _sub_png(text, path, W=1080):
     f = _fc(66)
     d = ImageDraw.Draw(Image.new('RGBA', (1, 1)))
@@ -527,9 +560,9 @@ def fetch_img(url):
         return None
 
 
-def run(title, body, img_url, dry=False, log=print, q=None, vid=None):
+def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None):
     """Bitta yangilik -> Instagram (ovozsiz, musiqali): ertalab va kunduzi Reels, kechqurun video-istoriya.
-    Video manbasi: 1) yangilikning o'z ochiq videosi (NASA), 2) Pexels'dagi mos bepul video, 3) yangilik rasmi."""
+    Video manbasi: 1) NASA, 2) yangilik sahifasidagi rasmiy video (manbasi yoziladi), 3) Pixabay bepul video, 4) yangilik rasmi."""
     s = slot()
     story = s == 'story'
     media, credit = None, ''
@@ -539,7 +572,7 @@ def run(title, body, img_url, dry=False, log=print, q=None, vid=None):
             with urllib.request.urlopen(urllib.request.Request(vid, headers=_ua()), timeout=120) as r:
                 src, credit = r.read(), 'Video: NASA'
         else:
-            got = stock_video(q)
+            got = page_video(page) or stock_video(q)  # 1) yangilikning o'z rasmiy videosi, 2) Pixabay
             if got:
                 src, credit = got
         if src:
