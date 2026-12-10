@@ -9,7 +9,6 @@ TAG, KEEP = 'ig-media', 12
 NAVY, OR, WH, GR = (14, 22, 48), (255, 138, 31), (255, 255, 255), (170, 182, 210)
 FB = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 FR = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
-VOICE = 'uz-UZ-SardorNeural'
 TAGS = '#texnologiya #sunniyintellekt #robot #gadjet #innovatsiya #mtechnology'
 
 
@@ -107,14 +106,160 @@ def caption(title, body, hook=None):
             f"Barcha yangiliklar Telegram'da: @M_technology_uz\n\n{TAGS}")[:2100]
 
 
-def speech(title, body):
-    t = f"{title}. {body}"
+def speech(title, body, limit=int(os.environ.get('VOICE_LIMIT', '380'))):
+    """Farruh o'qiydigan matn: sarlavha + yangilikning boshi (kreditni tejash uchun ~380 belgi)."""
+    t = f"{title.rstrip('.!?')}. {body}"
     t = re.sub(r'https?://\S+', '', t)
     t = re.sub(r'[«»"“”()\[\]]', '', t)
-    if len(t) > 520:  # ~30 soniya
-        cut = t[:520]
-        t = cut[:max(cut.rfind('. '), cut.rfind('! '), cut.rfind('? ')) + 1] or cut
-    return t.strip() + " M Technology. Obuna bo'ling!"
+    t = re.sub(r'\s+', ' ', t).strip()
+    if len(t) > limit:
+        cut = t[:limit]
+        k = max(cut.rfind('. '), cut.rfind('! '), cut.rfind('? '))
+        t = cut[:k + 1] if k > 60 else cut[:cut.rfind(' ')] + '.'
+    return t.strip()
+
+
+# ---------- Ovoz: Farruh (VoiceLab) ----------
+VL_BASE = 'https://api.voicelab.uz'
+VL_VOICE = os.environ.get('AISHA_VOICE_ID', 'voice_nAjmViMRQm1qQxVuYSdHeuKk')  # Farruh
+VL_SPEED = float(os.environ.get('AISHA_SPEED', '1.1'))
+USAGE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice_usage.json')
+_TTS = {}
+_U = ['', 'bir', 'ikki', 'uch', 'to‘rt', 'besh', 'olti', 'yetti', 'sakkiz', 'to‘qqiz']
+_T = ['', 'o‘n', 'yigirma', 'o‘ttiz', 'qirq', 'ellik', 'oltmish', 'yetmish', 'sakson', 'to‘qson']
+_BIG = [(10 ** 9, 'milliard'), (10 ** 6, 'million'), (1000, 'ming')]
+
+
+def _num(n):
+    if n == 0:
+        return 'nol'
+    out = []
+    for v, w in _BIG:
+        if n >= v:
+            q, n = divmod(n, v)
+            out.append(_num(q) + ' ' + w)
+    if n >= 100:
+        q, n = divmod(n, 100)
+        out.append('yuz' if q == 1 else _U[q] + ' yuz')
+    if n >= 10:
+        out.append(_T[n // 10]); n %= 10
+    if n:
+        out.append(_U[n])
+    return ' '.join(out)
+
+
+def _ord(words):
+    return words + ('nchi' if words[-1] in 'aeiou' else 'inchi')
+
+
+def say_numbers(t):
+    """Raqamlarni o'qiladigan so'zga aylantiradi (Turon bilan bir xil qoidalar)."""
+    t = re.sub(r'(?<=\d)[ \u00a0](?=\d{3}\b)', '', t)
+    t = re.sub(r'(\d+)[.,](\d+)\s*%', lambda m: f"{_num(int(m.group(1)))} butun {_num(int(m.group(2)))} foiz", t)
+    t = re.sub(r'(\d+)\s*%', lambda m: _num(int(m.group(1))) + ' foiz', t)
+    t = re.sub(r'(\d+)[.,](\d+)', lambda m: f"{_num(int(m.group(1)))} butun {_num(int(m.group(2)))}", t)
+    t = re.sub(r'\b(\d+)-(?=[^\W\d])', lambda m: _ord(_num(int(m.group(1)))) + ' ', t)
+    t = re.sub(r'\b(\d{4})\s+(?=yil(?!lik))', lambda m: _ord(_num(int(m.group(1)))) + ' ', t, flags=re.I)
+    t = re.sub(r'\b([1-9]|[12]\d|3[01])\s+(?=(yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr)\w*)',
+               lambda m: _ord(_num(int(m.group(1)))) + ' ', t, flags=re.I)
+    t = re.sub(r'(?<!\d)(\d{1,12})(?!\d)([^\W\d])?', lambda m: _num(int(m.group(1))) + (' ' + m.group(2) if m.group(2) else ''), t)
+    return re.sub(r'  +', ' ', t)
+
+
+def _vl(path, key, body=None, extra=None):
+    h = {'Authorization': 'Bearer ' + key, 'User-Agent': 'm-technology-bot/1.0'}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        h['Content-Type'] = 'application/json'
+    h.update(extra or {})
+    req = urllib.request.Request(VL_BASE + path if path.startswith('/') else path, data=data, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=150) as r:
+            return r.status, r.headers.get('Content-Type', ''), r.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f'VoiceLab {e.code}: {e.read()[:300]!r}')
+
+
+def _vl_tts(text, key):
+    import uuid
+    body = {'text': text, 'language': 'uz', 'voice_id': VL_VOICE}
+    if VL_SPEED != 1:
+        body['speed'] = VL_SPEED
+    st, ct, data = _vl('/v1/tts', key, body, {'Idempotency-Key': 'mtech-' + uuid.uuid4().hex})
+    if st == 200 and 'audio' in ct:
+        return data
+    j = json.loads(data)
+    url = j.get('status_url') or f"/v1/tts/generations/{j.get('id')}"
+    for _ in range(90):
+        time.sleep(2)
+        g = json.loads(_vl(url, key)[2])
+        if g.get('status') == 'completed':
+            with urllib.request.urlopen(g['audio_url'], timeout=120) as r:
+                return r.read()
+        if g.get('status') == 'failed':
+            raise RuntimeError('VoiceLab failed: ' + str(g.get('error'))[:200])
+    raise RuntimeError('VoiceLab: kutish vaqti tugadi')
+
+
+def _usage(add=0, err=None):
+    """Kredit hisobi (M Tech o'zi sarflagani). Turon bilan bitta tarif — kunlik tekshiruv ikkalasini qo'shib hisoblaydi."""
+    try:
+        u = json.load(open(USAGE_FILE, encoding='utf-8'))
+    except Exception:
+        u = {}
+    tl = time.gmtime(time.time() + 5 * 3600)
+    m = time.strftime('%Y-%m', tl)
+    if u.get('month') != m:
+        u = {'month': m, 'chars': 0}
+    if add:
+        u['chars'] = u.get('chars', 0) + add
+        u['ok_at'] = time.strftime('%Y-%m-%d %H:%M', tl)
+    if err:
+        u['fail'] = err[:300]
+        u['fail_at'] = time.strftime('%Y-%m-%d %H:%M', tl)
+    try:
+        json.dump(u, open(USAGE_FILE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    except Exception:
+        pass
+
+
+def farruh(text, log=print):
+    """Matn -> (44.1 kHz mono int16 bayt, davomiylik, [[so'z, boshi, oxiri], ...]) yoki None (kalit yo'q / xato)."""
+    key = os.environ.get('AISHA_API_KEY', '').strip()
+    if not key or not text:
+        return None
+    if text in _TTS:
+        return _TTS[text]
+    try:
+        spoken = re.sub(r'\s*[,;:]\s*', ' ', say_numbers(text))
+        spoken = re.sub(r'\s+—\s+', ' ', spoken)
+        spoken = re.sub(r'  +', ' ', spoken).strip()
+        raw = _vl_tts(spoken, key)
+        d0 = tempfile.mkdtemp()
+        open(f'{d0}/r', 'wb').write(raw)
+        pcm = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{d0}/r', '-af',
+                              'silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
+                              'silenceremove=start_periods=1:start_threshold=-45dB,areverse',
+                              '-ar', '44100', '-ac', '1', '-f', 's16le', '-'], check=True, capture_output=True).stdout
+        dur = len(pcm) / 2 / 44100
+        if dur < 2:
+            raise RuntimeError('ovoz juda qisqa chiqdi')
+        toks = text.split()
+        wts = [len(w) + (4 if re.search(r'[.!?…]$', w) else 2 if re.search(r'[,;:]$', w) else 0) + 1 for w in toks]
+        tot, acc, words = sum(wts) or 1, 0.0, []
+        for w, k in zip(toks, wts):
+            s = dur * acc / tot
+            acc += k
+            words.append([w, s, dur * acc / tot])
+        _usage(add=len(spoken))
+        log(f'Farruh ovozi: {dur:.1f} s, {len(spoken)} belgi')
+        _TTS[text] = (pcm, dur, words)
+        return _TTS[text]
+    except Exception as e:
+        log(f"Farruh ovozi bo'lmadi (musiqa bilan davom etaman): {str(e)[:300]}")
+        _usage(err=str(e))
+        return None
 
 
 # ---------- Rasm ----------
@@ -324,14 +469,35 @@ def headline_layer(title, W, H, top):
     return lay, rows
 
 
-def video(img, title, seconds=12, story=False):
+def _soundtrack(path, seconds, story=False, voice=None, lead=0.6):
+    """Fon musiqasi; voice berilsa Farruh o'qiydi va video uzunligi ovozga moslanadi (musiqa pastroq)."""
+    import numpy as np
+    SR = 44100
+    seed = int(time.time() // 86400) + (1 if story else 0)
+    vo = farruh(voice) if voice else None
+    if vo:
+        pcm, vdur, _ = vo
+        seconds = lead + vdur + 1.4
+        mus = np.frombuffer(music(seconds, SR, seed=seed), np.int16).astype(np.float32) * 0.42
+        v = np.frombuffer(pcm, np.int16).astype(np.float32)
+        a0 = int(lead * SR)
+        n = min(len(v), len(mus) - a0)
+        mus[a0:a0 + n] += v[:n] * 0.95
+        mix = np.clip(mus, -32767, 32767).astype(np.int16).tobytes()
+    else:
+        mix = music(seconds, SR, seed=seed)
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes(mix)
+    return seconds, vo
+
+
+def video(img, title, seconds=12, story=False, voice=None):
     """Ovozsiz musiqali vertikal video: to'liq ekran rasm (sekin yaqinlashadi) + katta sarlavha."""
     import numpy as np
     W, H, FPS, SR = 1080, 1920, 30, 44100
     d0 = tempfile.mkdtemp()
-    with wave.open(f'{d0}/a.wav', 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes(music(seconds, SR, seed=int(time.time() // 86400) + (1 if story else 0)))
+    seconds, _ = _soundtrack(f'{d0}/a.wav', seconds, story, voice)
     p = _photo(img) if img else None
     big = _cover(p, 1188, 2112) if p else _bg(1188, 2112)
     # pastdan qorayadigan soya (matn o'qilishi uchun)
@@ -490,7 +656,7 @@ def _sub_png(words, hi, path, W=1080):
     im.save(path)
 
 
-def clip_video(src, title, body, credit='', story=False):
+def clip_video(src, title, body, credit='', story=False, voice=None):
     """Haqiqiy video ustiga: tepada katta sarlavha, pastda so'zma-so'z subtitr (sariq), orqada musiqa. Ovoz yo'q."""
     import numpy as np
     W, H, SR = 1080, 1920, 44100
@@ -498,9 +664,8 @@ def clip_video(src, title, body, credit='', story=False):
     open(f'{d0}/src.mp4', 'wb').write(src)
     words = re.sub(r'\s+', ' ', body).strip().split()
     seconds = max(10.0, min(30.0, len(words) * 0.42 + 3))
-    with wave.open(f'{d0}/a.wav', 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes(music(seconds, SR, seed=int(time.time() // 86400) + (1 if story else 0)))
+    seconds, vo = _soundtrack(f'{d0}/a.wav', seconds, story, voice)
+    lead = 0.6
     # statik qatlam: tepadan va pastdan soya + M TECHNOLOGY + sarlavha + manba
     g = np.zeros((H, W, 4), np.uint8)
     ys = np.arange(H)
@@ -517,14 +682,19 @@ def clip_video(src, title, body, credit='', story=False):
             font=_f(32), fill=(240, 240, 245, 255), anchor='mm')
     base.save(f'{d0}/base.png')
     # subtitr: 4 so'zli qator, har bir so'z navbat bilan to'q sariq bo'ladi; vaqt so'z uzunligiga qarab
-    words = words or title.split()
-    lens = [len(w) + 2 for w in words]
-    span = seconds - 2.2
-    t0, acc, times = 1.0, 0, []
-    for L in lens:
-        a1 = t0 + span * acc / sum(lens)
-        acc += L
-        times.append((a1, t0 + span * acc / sum(lens)))
+    if vo:  # subtitr Farruh o'qiyotgan so'zlarga mos
+        vwords = vo[2]
+        words = [w for w, _, _ in vwords]
+        times = [(lead + s, lead + e) for _, s, e in vwords]
+    else:
+        words = words or title.split()
+        lens = [len(w) + 2 for w in words]
+        span = seconds - 2.2
+        t0, acc, times = 1.0, 0, []
+        for L in lens:
+            a1 = t0 + span * acc / sum(lens)
+            acc += L
+            times.append((a1, t0 + span * acc / sum(lens)))
     inputs = ['-stream_loop', '-1', '-i', f'{d0}/src.mp4', '-i', f'{d0}/base.png']
     chunks = []
     for k in range(len(words)):
@@ -582,12 +752,12 @@ def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=pr
             if got:
                 src, credit = got
         if src:
-            media = clip_video(src, (hook or title), body, credit, story)
+            media = clip_video(src, (hook or title), body, credit, story, voice=speech(title, body))
     except Exception as e:
         log(f"Haqiqiy video bo'lmadi, rasmdan qilinadi: {e}")
         credit = ''
     if media is None:
-        media = video(fetch_img(img_url), (hook or title), story=story)
+        media = video(fetch_img(img_url), (hook or title), story=story, voice=speech(title, body))
     log(f'Video tayyor: {credit or "rasmli video"}, qidiruv: {q}')
     return media, credit
 
