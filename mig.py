@@ -505,7 +505,7 @@ def clip_video(src, title, body, credit='', story=False):
     base.alpha_composite(lay.crop((0, 0, W, 700)), (0, 0))
     bd = ImageDraw.Draw(base)
     _brand(bd, 50, 60)
-    if credit:
+    if credit and 'Pixabay' not in credit and 'Pexels' not in credit:  # bepul kutubxona videolarida manba yozilmaydi
         bd.text((W - 30, H - 40), credit, font=_f(24, False), fill=(220, 220, 230, 200), anchor='rs')
     bd.text((W // 2, H - 90), "Batafsil — izohda" if not story else "Batafsil Telegram'da: @M_technology_uz",
             font=_f(32), fill=(240, 240, 245, 255), anchor='mm')
@@ -597,7 +597,7 @@ def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None,
         log(f'Instagram sinov: {len(media)} bayt tayyor, akkaunt: {whoami()}')
         return None
     url = upload(media, 'mp4', 'video/mp4')
-    cap = caption(title, body) + (f"\n\n🎥 {credit}" if credit else '')
+    cap = caption(title, body)
     if story:
         r = _publish({'video_url': url, 'media_type': 'STORIES'})
     else:
