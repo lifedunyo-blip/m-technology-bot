@@ -242,6 +242,15 @@ def rank(cands, state=()):
 
 def main():
     state = json.load(open(STATE)) if os.path.exists(STATE) else []
+    slot_key = None
+    if os.environ.get("SLOT_GATE"):  # jadval soatma-soat ishga tushadi; post faqat 10, 15, 20 da (kechiksa 3 soat ichida)
+        tl = time.gmtime(time.time() + 5 * 3600)
+        due = [s for s in (10, 15, 20) if s <= tl.tm_hour < s + 3]
+        if not due:
+            print("Hozir post vaqti emas"); return
+        slot_key = time.strftime("%Y%m%d", tl) + f"-{due[0]}"
+        if any(isinstance(x, dict) and x.get("slot") == slot_key for x in state):
+            print("Bu vaqt uchun post allaqachon chiqqan:", slot_key); return
     cands = rank(candidates(state)[:20], state)  # AI eng qiziqarlisini oldinga chiqaradi
     if os.environ.get("NASA") == "on":  # NASA videosi hozircha o'chirilgan (kuniga bir marta uchun: hour == 9 qo'shiladi)
         cands = nasa_videos(state) + cands
@@ -283,7 +292,8 @@ def main():
             except Exception as e:
                 print("Instagram xatosi:", e, file=sys.stderr)
         if not DRY:
-            state.append({"link": item["link"], "source": item["source"], **({"title": post.get("title", "")} if not post.get("skip") else {})})
+            state.append({"link": item["link"], "source": item["source"], **({"title": post.get("title", "")} if not post.get("skip") else {}),
+                          **({"slot": slot_key} if slot_key and not post.get("skip") else {})})
             json.dump(state[-1000:], open(STATE, "w"), indent=0)
         if not post.get("skip"): return
     raise SystemExit("Yangi mos xabar topilmadi")
