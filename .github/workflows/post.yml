@@ -12,6 +12,10 @@ on:
         description: "Instagram sinovi: post / reel / story (bo'sh — vaqtga qarab)"
         type: string
         default: ""
+      auto:
+        description: "1 — tashqi taymer (cron-job.org): jadval bo'yicha, slotda bir marta post"
+        type: string
+        default: ""
 permissions:
   contents: write
 concurrency: post
@@ -32,12 +36,12 @@ jobs:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           IG_SLOT: ${{ inputs.ig_slot }}
-          SLOT_GATE: ${{ github.event_name == 'schedule' && '1' || '' }}
+          SLOT_GATE: ${{ (github.event_name == 'schedule' || inputs.auto == '1') && '1' || '' }}
           IG_TEST: ${{ inputs.ig_slot }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           NASA: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
-          DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.publish) && '0' || '1' }}
+          DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.publish || inputs.auto == '1') && '0' || '1' }}
       - uses: actions/upload-artifact@v4
         if: inputs.ig_slot != ''
         with:
