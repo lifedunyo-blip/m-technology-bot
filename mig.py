@@ -739,7 +739,7 @@ def fetch_img(url):
         return None
 
 
-def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=print, hook=None):
+def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=print, hook=None, voice=True):
     """Video tayyorlaydi (Telegram va Instagram uchun). Manba: NASA -> sahifaning rasmiy videosi -> Pixabay -> rasm."""
     media, credit = None, ''
     try:
@@ -752,25 +752,25 @@ def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=pr
             if got:
                 src, credit = got
         if src:
-            media = clip_video(src, (hook or title), body, credit, story, voice=speech(title, body))
+            media = clip_video(src, (hook or title), body, credit, story, voice=speech(title, body) if voice else None)
     except Exception as e:
         log(f"Haqiqiy video bo'lmadi, rasmdan qilinadi: {e}")
         credit = ''
     if media is None:
-        media = video(fetch_img(img_url), (hook or title), story=story, voice=speech(title, body))
+        media = video(fetch_img(img_url), (hook or title), story=story, voice=speech(title, body) if voice else None)
     log(f'Video tayyor: {credit or "rasmli video"}, qidiruv: {q}')
     return media, credit
 
 
-def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None, ready=None, hook=None):
+def run(title, body, img_url, dry=False, log=print, q=None, vid=None, page=None, ready=None, hook=None, kind=None):
     """Bitta yangilik -> Instagram (ovozsiz, musiqali): ertalab va kunduzi Reels, kechqurun video-istoriya.
     ready=(video, manba) berilsa, qayta yasalmaydi (Telegram uchun yasalgani ishlatiladi)."""
-    s = slot()
+    s = kind or slot()
     story = s == 'story'
-    if ready and not story:
+    if ready:
         media, credit = ready
-    else:
-        media, credit = build(title, body, img_url, q, vid, page, story, log, hook)
+    else:  # istoriya — Farruhsiz, faqat musiqa
+        media, credit = build(title, body, img_url, q, vid, page, story, log, hook, voice=not story)
     if dry:
         open('ig_test.mp4', 'wb').write(media)
         log(f'Instagram sinov: {len(media)} bayt tayyor, akkaunt: {whoami()}')
