@@ -71,6 +71,7 @@ def leader(i):
     """Xabar yetakchi kompaniyalardan biri haqidami (sarlavha yoki matn boshida)."""
     return bool(LEADER_RE.search(i.get("title", "") + " " + i.get("text", "")[:600]))
 
+SLOTS = {9: "photo", 11: "reel_tg", 13: "photo", 15: "reel", 17: "photo", 20: "story", 22: "photo"}
 CHANNEL = os.environ.get("CHANNEL", "@M_technology_uz")
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 DRY = os.environ.get("DRY_RUN", "1") != "0"
@@ -247,7 +248,7 @@ def tg_video(caption, data):
     with urllib.request.urlopen(req, timeout=180) as r:
         return json.loads(r.read())
 
-RANK = '''Quyida texnologiya xabarlari sarlavhalari (raqamlangan). "M Technology" kanali kuniga atigi 3 ta post qiladi,
+RANK = '''Quyida texnologiya xabarlari sarlavhalari (raqamlangan). "M Technology" kanali kuniga 7 ta post qiladi (4 tasi rasmli, 3 tasi video),
 shuning uchun eng QIZIQARLI, foydali va hayratlanarli texnologiya yangiliklarini tanla. Ustuvorlik tartibi:
 1) gadjetlar (telefon, noutbuk, aqlli soat — ayniqsa iPhone, Samsung, Xiaomi, Google Pixel); 2) sun'iy intellekt (ChatGPT, Claude, Gemini, yangi AI xizmatlari);
 3) robotlar, dronlar, elektromobillar, mudofaa texnologiyalari (dronga qarshi tizimlar — faqat texnika); 4) kosmos; 5) tibbiy texnologiya. Urush voqealari va siyosat — oxiriga. Ko'pchilik tanigan brend va mahsulotlar oldinga. Mayda yangilanishlar, moliya, sud,
@@ -284,10 +285,14 @@ def rank(cands, state=()):
 
 def main():
     state = json.load(open(STATE)) if os.path.exists(STATE) else []
-    # post faqat 10, 15, 20 slotlarida (kechiksa 3 soat ichida); qo'lda chiqarilgan post ham slotni band qiladi
+    # Kunlik jadval (Toshkent): Telegram 6 ta (4 rasmli + Farruhli Reels + musiqali istoriya videosi), Instagram 2 Reels + 20:00 istoriya.
+    # Har slot keyingi slotgacha amal qiladi (GitHub kechiksa ham); qo'lda chiqarilgan post ham slotni band qiladi.
     tl = time.gmtime(time.time() + 5 * 3600)
-    due = [s for s in (10, 15, 20) if s <= tl.tm_hour < s + 3]
+    hours = sorted(SLOTS)
+    due = [s for k, s in enumerate(hours) if s <= tl.tm_hour < (hours[k + 1] if k + 1 < len(hours) else 24)]
     slot_key = time.strftime("%Y%m%d", tl) + f"-{due[0]}" if due else None
+    kind = os.environ.get("IG_SLOT", "").strip() or (SLOTS[due[0]] if due else "reel_tg")
+    print("Slot:", slot_key, "turi:", kind)
     if os.environ.get("SLOT_GATE"):  # jadval har 15 daqiqada ishga tushadi
         if not due:
             print("Hozir post vaqti emas"); return
@@ -312,14 +317,21 @@ def main():
                 return
             body_ = _no_meta(post.get("body", ""))
             img_ = image_of(item["link"])
+            if kind == "photo":  # faqat Telegram, rasmli post
+                send(msg, item["link"])
+                print("Telegram: rasmli post")
+                state.append({"link": item["link"], "source": item["source"], "title": post.get("title", ""), **({"slot": slot_key} if slot_key else {})})
+                json.dump(state[-1000:], open(STATE, "w"), indent=0)
+                return
             ready = None
-            try:  # bitta video: Telegram va Instagram uchun (haqiqiy video yoki rasmdan)
+            try:  # bitta video: Reels — Farruh ovozi bilan, istoriya — faqat musiqa
                 import mig
-                ready = mig.build(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"], hook=post.get("hook"))
+                ready = mig.build(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"], hook=post.get("hook"),
+                                  story=(kind == "story"), voice=(kind != "story"))
             except Exception as e:
                 print("Video tayyorlanmadi:", e, file=sys.stderr)
-            sent = False
-            if ready:
+            sent = kind == "reel"  # tushlikdan keyingi Reels faqat Instagram'ga
+            if ready and not sent:
                 try:
                     tg_video(msg, ready[0])
                     sent = True
@@ -330,7 +342,8 @@ def main():
             try:  # Instagram (@mtechnology.uz): xato bo'lsa ham Telegram posti joyida qoladi
                 import mig
                 if mig.enabled():
-                    mig.run(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"], ready=ready, hook=post.get("hook"))
+                    mig.run(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"], ready=ready, hook=post.get("hook"),
+                            kind=("story" if kind == "story" else "reel"))
             except Exception as e:
                 print("Instagram xatosi:", e, file=sys.stderr)
         if not DRY:
