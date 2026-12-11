@@ -71,7 +71,7 @@ def leader(i):
     """Xabar yetakchi kompaniyalardan biri haqidami (sarlavha yoki matn boshida)."""
     return bool(LEADER_RE.search(i.get("title", "") + " " + i.get("text", "")[:600]))
 
-SLOTS = {9: "photo", 11: "reel_tg", 13: "photo", 15: "reel", 17: "photo", 20: "story", 22: "photo"}
+SLOTS = {9: "photo", 11: "reel_tg", 13: "photo", 17: "photo", 18: "reel", 20: "story", 22: "photo"}
 CHANNEL = os.environ.get("CHANNEL", "@M_technology_uz")
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 DRY = os.environ.get("DRY_RUN", "1") != "0"
