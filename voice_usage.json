@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
- "chars": 1225,
+ "chars": 1550,
  "fail": "VoiceLab 403: b'{\"error\":{\"status\":403,\"code\":\"insufficient_scope\",\"stage\":\"authentication\",\"message\":\"This API key needs the tts:write permission.\",\"retryable\":false,\"param\":null,\"doc_url\":\"https://docs.voicelab.uz/api/errors#insufficient_scope\"},\"request_id\":\"req_a7abad9dfeb672224839\"}\\n'",
  "fail_at": "2026-12-10 21:37",
- "ok_at": "2026-12-11 18:09"
+ "ok_at": "2026-12-12 10:07"
 }
