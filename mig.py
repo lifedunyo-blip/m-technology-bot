@@ -102,7 +102,8 @@ def whoami():
 
 # ---------- Matn ----------
 def caption(title, body, hook=None):
-    return ((f"{hook} ⚡\n\n" if hook else '') + f"{title}\n\n{body}\n\n💬 Siz bu haqda nima deysiz? Fikringizni izohda yozing 👇\n\n"
+    return ((f"{hook} ⚡\n\n" if hook else '') + f"{title}\n\n{body}\n\n💬 Siz bu haqda nima deysiz? Fikringizni izohda yozing 👇\n"
+            f"➕ Obuna bo'ling — har kuni eng yangi texnologiyalar: @mtechnology.uz\n\n"
             f"Barcha yangiliklar Telegram'da: @M_technology_uz\n\n{TAGS}")[:2100]
 
 
@@ -469,6 +470,21 @@ def headline_layer(title, W, H, top):
     return lay, rows
 
 
+CTA_S = 2.2  # video oxirida "OBUNA BO'LING" kartasi (soniya)
+
+
+def _cta_png(path, W=1080, H=1920):
+    """Yakuniy chaqiriq: obuna bo'lish (Instagram statistikasi: oxirida chaqiriq yo'q edi)."""
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 175))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((90, 760, W - 90, 1160), 48, fill=OR)
+    d.text((W // 2, 870), "OBUNA BO'LING", font=_f(84), fill='white', anchor='mm')
+    d.text((W // 2, 975), 'Eng yangi texnologiyalar', font=_f(48), fill='white', anchor='mm')
+    d.text((W // 2, 1040), 'har kuni — @mtechnology.uz', font=_f(48), fill='white', anchor='mm')
+    im.save(path)
+    return im
+
+
 def _soundtrack(path, seconds, story=False, voice=None, lead=0.6):
     """Fon musiqasi; voice berilsa Farruh o'qiydi va video uzunligi ovozga moslanadi (musiqa pastroq)."""
     import numpy as np
@@ -477,7 +493,7 @@ def _soundtrack(path, seconds, story=False, voice=None, lead=0.6):
     vo = farruh(voice) if voice else None
     if vo:
         pcm, vdur, _ = vo
-        seconds = lead + vdur + 1.4
+        seconds = lead + vdur + 0.4 + CTA_S
         mus = np.frombuffer(music(seconds, SR, seed=seed), np.int16).astype(np.float32) * 0.42
         v = np.frombuffer(pcm, np.int16).astype(np.float32)
         a0 = int(lead * SR)
@@ -485,6 +501,7 @@ def _soundtrack(path, seconds, story=False, voice=None, lead=0.6):
         mus[a0:a0 + n] += v[:n] * 0.95
         mix = np.clip(mus, -32767, 32767).astype(np.int16).tobytes()
     else:
+        seconds += CTA_S
         mix = music(seconds, SR, seed=seed)
     with wave.open(path, 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
@@ -513,6 +530,7 @@ def video(img, title, seconds=12, story=False, voice=None):
     _brand(td, 50, top - 100)
     td.text((W // 2, H - 70), "Batafsil — izohda" if not story else "Batafsil Telegram'da: @M_technology_uz",
             font=_f(34), fill=(235, 235, 245, 255), anchor='mm')
+    cta = _cta_png(f'{d0}/cta.png')
     frames = int(seconds * FPS)
     enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                             '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', f'{d0}/a.wav',
@@ -537,6 +555,8 @@ def video(img, title, seconds=12, story=False, voice=None):
                 al = piece.getchannel('A').point(lambda v, u=u: int(v * u))
                 piece.putalpha(al)
             im.alpha_composite(piece, (0, ya + int((1 - u) * 40)))
+        if tt >= seconds - CTA_S:
+            im.alpha_composite(cta)
         dd = ImageDraw.Draw(im)
         dd.rectangle([0, 0, W * tt / seconds, 8], fill=OR)
         enc.stdin.write(im.convert('RGB').tobytes())
@@ -702,7 +722,8 @@ def clip_video(src, title, body, credit='', story=False, voice=None):
         _sub_png(words[g0:g0 + 4], k - g0, f'{d0}/s{k}.png')
         inputs += ['-i', f'{d0}/s{k}.png']
         chunks.append(k)
-    inputs += ['-i', f'{d0}/a.wav']
+    _cta_png(f'{d0}/cta.png')
+    inputs += ['-i', f'{d0}/cta.png', '-i', f'{d0}/a.wav']
     try:
         wh = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
                                       'stream=width,height', '-of', 'csv=p=0', f'{d0}/src.mp4']).decode().split(',')
@@ -719,9 +740,10 @@ def clip_video(src, title, body, credit='', story=False, voice=None):
     for k, (a1, b1) in enumerate(times):
         fc += f";[{last}][{k + 2}:v]overlay=0:1300:enable='between(t,{a1:.2f},{b1:.2f})'[b{k + 1}]"
         last = f'b{k + 1}'
-    fc += f';[{last}]format=yuv420p[vo]'
+    fc += f";[{last}][{len(chunks) + 2}:v]overlay=0:0:enable='gte(t,{seconds - CTA_S:.2f})'[bc]"
+    fc += ';[bc]format=yuv420p[vo]'
     cmd = ['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-filter_complex', fc, '-map', '[vo]',
-           '-map', f'{len(chunks) + 2}:a', '-t', f'{seconds:.2f}', '-c:v', 'libx264', '-preset', 'veryfast',
+           '-map', f'{len(chunks) + 3}:a', '-t', f'{seconds:.2f}', '-c:v', 'libx264', '-preset', 'veryfast',
            '-crf', '22', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', f'{d0}/o.mp4']
     subprocess.run(cmd, check=True, timeout=600)
     return open(f'{d0}/o.mp4', 'rb').read()
@@ -740,7 +762,7 @@ def fetch_img(url):
 
 
 def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=print, hook=None, voice=True):
-    """Video tayyorlaydi (Telegram va Instagram uchun). Manba: NASA -> sahifaning rasmiy videosi -> Pixabay -> rasm."""
+    """Video tayyorlaydi (Telegram va Instagram uchun). Manba: NASA -> sahifaning rasmiy videosi -> yangilik rasmi -> Pixabay."""
     media, credit = None, ''
     try:
         src = None
@@ -748,7 +770,11 @@ def build(title, body, img_url, q=None, vid=None, page=None, story=False, log=pr
             with urllib.request.urlopen(urllib.request.Request(vid, headers=_ua()), timeout=120) as r:
                 src, credit = r.read(), 'Video: NASA'
         else:
-            got = page_video(page) or stock_video(q)
+            got = page_video(page)
+            # statistika (12.12.2026): mavzuga aloqasiz stok video ko'p o'tkazib yuboriladi —
+            # sahifada video bo'lmasa, yangilikning o'z rasmidan video; rasm ham bo'lmasa — stok video
+            if not got and not fetch_img(img_url):
+                got = stock_video(q)
             if got:
                 src, credit = got
         if src:
