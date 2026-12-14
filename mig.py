@@ -107,8 +107,8 @@ def caption(title, body, hook=None):
             f"Barcha yangiliklar Telegram'da: @M_technology_uz\n\n{TAGS}")[:2100]
 
 
-def speech(title, body, limit=int(os.environ.get('VOICE_LIMIT', '380'))):
-    """Farruh o'qiydigan matn: sarlavha + yangilikning boshi (kreditni tejash uchun ~380 belgi)."""
+def speech(title, body, limit=int(os.environ.get('VOICE_LIMIT', '700'))):
+    """Farruh o'qiydigan matn: sarlavha + yangilik to'liq (oxirigacha, ~700 belgigacha)."""
     t = f"{title.rstrip('.!?')}. {body}"
     t = re.sub(r'https?://\S+', '', t)
     t = re.sub(r'[«»"“”()\[\]]', '', t)
