@@ -339,13 +339,18 @@ def main():
                     print("Telegram video xatosi, rasm bilan yuboriladi:", e, file=sys.stderr)
             if not sent:
                 send(msg, item["link"], item.get("vid"))
-            try:  # Instagram (@mtechnology.uz): xato bo'lsa ham Telegram posti joyida qoladi
-                import mig
-                if mig.enabled():
-                    mig.run(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"], ready=ready, hook=post.get("hook"),
-                            kind=("story" if kind == "story" else "reel"))
-            except Exception as e:
-                print("Instagram xatosi:", e, file=sys.stderr)
+            for _try in range(3):  # Instagram (@mtechnology.uz): vaqtinchalik xatoda 3 marta urinadi
+                try:
+                    import mig
+                    if mig.enabled():
+                        mig.run(post["title"], body_, img_, q=post.get("q"), vid=item.get("vid"), page=item["link"], ready=ready, hook=post.get("hook"),
+                                kind=("story" if kind == "story" else "reel"))
+                    break
+                except Exception as e:
+                    print("Instagram xatosi:", e, file=sys.stderr)
+                    if _try == 2 or not re.search(r'is_transient"?\s*:\s*true|HTTP 5\d\d|timed out', str(e)):
+                        break
+                    time.sleep(90)
         if not DRY:
             state.append({"link": item["link"], "source": item["source"], **({"title": post.get("title", "")} if not post.get("skip") else {}),
                           **({"slot": slot_key} if slot_key and not post.get("skip") else {})})
