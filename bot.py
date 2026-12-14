@@ -56,7 +56,7 @@ LEADERS = {
                        "GE HealthCare", "Philips", "Boston Scientific", "Becton Dickinson", "BD "],
     "AI": ["Anthropic", "Claude", "OpenAI", "ChatGPT", "Databricks", "Waymo", "Anduril", "Scale AI", "Mistral",
            "Perplexity", "Safe Superintelligence", "ElevenLabs", "Gemini", "DeepMind"],
-    "chip": ["NVIDIA", "TSMC", "Broadcom", "Samsung", "ASML", "SK Hynix", "Micron", "AMD", "Applied Materials", "Lam Research"],
+    "chip": ["NVIDIA", "TSMC", "Broadcom", "Samsung Foundry", "ASML", "SK Hynix", "Micron", "AMD", "Applied Materials", "Lam Research"],
     "elektromobil": ["BYD", "Tesla", "Geely", "Wuling", "BMW", "Volkswagen", "Li Auto", "Leapmotor", "AITO", "XPeng"],
     "dori": ["Roche", "Eli Lilly", "Merck", "Pfizer", "AbbVie", "AstraZeneca", "Novartis", "Novo Nordisk", "Sanofi"],
     "kasalxona": ["Mayo Clinic", "Toronto General", "Cleveland Clinic", "Karolinska", "Massachusetts General",
@@ -250,12 +250,27 @@ def tg_video(caption, data):
 
 RANK = '''Quyida texnologiya xabarlari sarlavhalari (raqamlangan). "M Technology" kanali kuniga 7 ta post qiladi (4 tasi rasmli, 3 tasi video),
 shuning uchun eng QIZIQARLI, foydali va hayratlanarli texnologiya yangiliklarini tanla. Ustuvorlik tartibi:
-1) gadjetlar (telefon, noutbuk, aqlli soat — ayniqsa iPhone, Samsung, Xiaomi, Google Pixel); 2) sun'iy intellekt (ChatGPT, Claude, Gemini, yangi AI xizmatlari);
+1) gadjetlar (telefon, noutbuk, aqlli soat — turli brendlar: Apple, Xiaomi, Google, Huawei, Samsung va boshqalar); 2) sun'iy intellekt (ChatGPT, Claude, Gemini, yangi AI xizmatlari);
 3) robotlar, dronlar, elektromobillar, mudofaa texnologiyalari (dronga qarshi tizimlar — faqat texnika); 4) kosmos; 5) tibbiy texnologiya. Urush voqealari va siyosat — oxiriga. Ko'pchilik tanigan brend va mahsulotlar oldinga. Mayda yangilanishlar, moliya, sud,
 reklama va zerikarli xabarlarni oxiriga qo'y. ★ belgili xabarlar dunyodagi yetakchi kompaniyalar (FANUC, KUKA, DJI, Medtronic, NVIDIA, OpenAI, Anthropic, Tesla, BYD,
 Unitree va boshqalar) haqida — ulardagi YANGI mahsulot, texnologiya va foydali ma'lumotni oldinga qo'y (moliya, aksiya, sud xabarlarini emas). "Kanalda yaqinda chiqqan" ro'yxatidagi voqea bilan bir xil (boshqa manbadan bo'lsa ham) xabarlarni umuman tanlama.
+XILMA-XILLIK: "Kanalda yaqinda chiqqan" ro'yxatida qaysi brend yoki mavzu (masalan Samsung/Galaxy) ko'p bo'lsa, shu brend haqidagi xabarlarni oxiriga qo'y — kanal bitta kompaniyaning kanaliga aylanmasin.
 Faqat JSON qaytar: {"order": [eng yaxshisi, ..., eng yomoni]} (5 tagacha raqam).
 '''
+
+BRANDS = {"Samsung": r"Samsung|Galaxy|One ?UI", "Apple": r"Apple|iPhone|iPad|Mac\b|AirPods|iOS", "Google": r"Google|Pixel|Gemini|Android",
+          "Xiaomi": r"Xiaomi|Redmi|POCO", "Tesla": r"Tesla|Cybercab|Optimus", "OpenAI": r"OpenAI|ChatGPT|GPT"}
+
+def _brand(title):
+    return next((b for b, rx in BRANDS.items() if re.search(rx, title or "", re.I)), None)
+
+def _diverse(cands, state=()):
+    """Oxirgi 6 postda 2 martadan ko'p chiqqan brend xabarlari ro'yxat oxiriga tushadi."""
+    recent = [_brand(x.get("title")) for x in state if isinstance(x, dict) and x.get("title")][-6:]
+    busy = {b for b in recent if b and recent.count(b) >= 2}
+    if busy:
+        print("Ko'p chiqqan brend, keyinga surildi:", sorted(busy), file=sys.stderr)
+    return [c for c in cands if _brand(c["title"]) not in busy] + [c for c in cands if _brand(c["title"]) in busy]
 
 def rank(cands, state=()):
     """AI: nomzodlar ichidan eng qiziqarlilarini oldinga chiqaradi (xato bo'lsa — eski tartib)."""
@@ -278,7 +293,7 @@ def rank(cands, state=()):
         order = [int(i) for i in raw if 0 <= int(i) < len(cands)]
         order = list(dict.fromkeys(order))
         print("AI tanlovi:", [cands[i]["title"][:60] for i in order[:3]], file=sys.stderr)
-        return [cands[i] for i in order] + [c for i, c in enumerate(cands) if i not in order]
+        return _diverse([cands[i] for i in order] + [c for i, c in enumerate(cands) if i not in order], state)
     except Exception as e:
         print("AI tanlov ishlamadi:", e, file=sys.stderr)
         return cands
