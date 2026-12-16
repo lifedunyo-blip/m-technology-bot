@@ -628,5 +628,19 @@
 "source": "GSMArena",
 "title": "OpenAI'ning birinchi qurilmasi kechikmoqda",
 "slot": "20261215-22"
+},
+{
+"link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/",
+"source": "Google AI"
+},
+{
+"link": "https://openai.com/index/norad-tracks-santa-2026",
+"source": "OpenAI"
+},
+{
+"link": "https://electrek.co/2026/12/15/bmws-new-i3-touring-leaks-patent-filing/",
+"source": "Electrek",
+"title": "BMW i3 Touring: elektr universal kuzov",
+"slot": "20261216-9"
 }
 ]
