@@ -54,8 +54,14 @@ VIDEO = {
     "TechCrunch video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCjyq_K1Xwfg8Lndy7lKMpA",
     "NASA video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLA_DiR1FfKNvjuUpBHmylQ",
     "SpaceX video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCtI0Hodo5o5dUb67FeUjDeA",
+    # foydalanuvchi so'rovi (17.12): Gorizont'dagi kabi robot videolari (rasmiy kanallar)
+    "DEEP Robotics video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCj73fOsxOlugnBPJOoM9rHw",
+    "UBTECH video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCdYzpvcdKkvlfTc-Abe6cJQ",
+    "AGIBOT video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuKcqTxz_fe1PbrsIAQXr5A",
+    "Sanctuary AI video": "https://www.youtube.com/feeds/videos.xml?channel_id=UC_d_dGoi2ztmAgiDwRh3uJw",
+    "Tesla video": "https://www.youtube.com/feeds/videos.xml?channel_id=UC5WjFrtBdufl6CZojX3D8dQ",
 }
-PRIORITY = {"NVIDIA Blog", "GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering", "New Atlas", "TechXplore Robotics", "SpaceNews", "Spaceflight Now", "SpaceX video"}
+PRIORITY = {"NVIDIA Blog", "GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering", "New Atlas", "TechXplore Robotics", "SpaceNews", "Spaceflight Now", "SpaceX video", "DEEP Robotics video", "UBTECH video", "AGIBOT video", "Sanctuary AI video", "Tesla video"}
 # Foydalanuvchi bergan yetakchi kompaniyalar: ularning yangi mahsulot va texnologiya xabarlari birinchi navbatda olinadi
 LEADERS = {
     "robot": ["FANUC", "Yaskawa", "ABB", "Kawasaki", "Nachi", "Denso", "KUKA", "Mitsubishi Electric", "Epson", "Estun"],
