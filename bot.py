@@ -38,6 +38,9 @@ FEEDS = {
     "SpaceNews": "https://spacenews.com/feed/",
     "Spaceflight Now": "https://spaceflightnow.com/feed/",
     "Newsweek": "https://www.newsweek.com/rss",
+    # foydalanuvchi so'rovi (17.12): Interesting Engineering kabi hayratlanarli ixtirolar
+    "New Atlas": "https://newatlas.com/index.rss",
+    "TechXplore Robotics": "https://techxplore.com/rss-feed/robotics-news/",
 }
 VIDEO = {
     "Boston Dynamics": "https://www.youtube.com/feeds/videos.xml?channel_id=UC7vVhkEfw4nOGp8TyDk7RcQ",
@@ -52,7 +55,7 @@ VIDEO = {
     "NASA video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLA_DiR1FfKNvjuUpBHmylQ",
     "SpaceX video": "https://www.youtube.com/feeds/videos.xml?channel_id=UCtI0Hodo5o5dUb67FeUjDeA",
 }
-PRIORITY = {"NVIDIA Blog", "GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering", "SpaceNews", "Spaceflight Now", "SpaceX video"}
+PRIORITY = {"NVIDIA Blog", "GSMArena", "9to5Mac", "9to5Google", "Android Authority", "Electrek", "OpenAI", "Google AI", "Boston Dynamics", "Unitree Robotics", "Figure", "Agility Robotics", "DroneDJ video", "IEEE Spectrum video", "The Robot Report", "DroneDJ", "DroneLife", "IEEE Spectrum", "Medgadget", "MobiHealthNews", "STAT News", "Interesting Engineering", "New Atlas", "TechXplore Robotics", "SpaceNews", "Spaceflight Now", "SpaceX video"}
 # Foydalanuvchi bergan yetakchi kompaniyalar: ularning yangi mahsulot va texnologiya xabarlari birinchi navbatda olinadi
 LEADERS = {
     "robot": ["FANUC", "Yaskawa", "ABB", "Kawasaki", "Nachi", "Denso", "KUKA", "Mitsubishi Electric", "Epson", "Estun"],
@@ -256,7 +259,7 @@ def tg_video(caption, data):
 RANK = '''Quyida texnologiya xabarlari sarlavhalari (raqamlangan). "M Technology" kanali kuniga 7 ta post qiladi (4 tasi rasmli, 3 tasi video),
 shuning uchun eng QIZIQARLI, foydali va hayratlanarli texnologiya yangiliklarini tanla. Ustuvorlik tartibi:
 1) gadjetlar (telefon, noutbuk, aqlli soat — turli brendlar: Apple, Xiaomi, Google, Huawei, Samsung va boshqalar); 2) sun'iy intellekt (ChatGPT, Claude, Gemini, yangi AI xizmatlari);
-3) robotlar, dronlar, elektromobillar, mudofaa texnologiyalari (dronga qarshi tizimlar — faqat texnika); 4) kosmos; 5) tibbiy texnologiya. Urush voqealari va siyosat — oxiriga. Ko'pchilik tanigan brend va mahsulotlar oldinga. Mayda yangilanishlar, moliya, sud,
+3) robotlar, dronlar, elektromobillar, mudofaa texnologiyalari (dronga qarshi tizimlar — faqat texnika); 4) kosmos; 5) tibbiy texnologiya. HAYRATLANARLI IXTIROLAR (universitet va laboratoriyalardagi yangi robot, material yoki qurilma — masalan, sakkizoyoq qo'liga o'xshash yumshoq robot qo'l, 10 kg ko'taradigan 38 grammlik qurilma) gadjetlar bilan teng — oldinga qo'y. Urush voqealari va siyosat — oxiriga. Ko'pchilik tanigan brend va mahsulotlar oldinga. Mayda yangilanishlar, moliya, sud,
 reklama va zerikarli xabarlarni oxiriga qo'y. ★ belgili xabarlar dunyodagi yetakchi kompaniyalar (FANUC, KUKA, DJI, Medtronic, NVIDIA, OpenAI, Anthropic, Tesla, BYD,
 Unitree va boshqalar) haqida — ulardagi YANGI mahsulot, texnologiya va foydali ma'lumotni oldinga qo'y (moliya, aksiya, sud xabarlarini emas). "Kanalda yaqinda chiqqan" ro'yxatidagi voqea bilan bir xil (boshqa manbadan bo'lsa ham) xabarlarni umuman tanlama.
 XILMA-XILLIK: "Kanalda yaqinda chiqqan" ro'yxatida qaysi brend yoki mavzu (masalan Samsung/Galaxy) ko'p bo'lsa, shu brend haqidagi xabarlarni oxiriga qo'y — kanal bitta kompaniyaning kanaliga aylanmasin.
