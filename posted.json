@@ -772,5 +772,11 @@
 "source": "DroneDJ",
 "title": "Politsiya dronlari javob vaqtini qisqartirmoqda",
 "slot": "20261218-20"
+},
+{
+"link": "https://openai.com/index/introducing-gpt-live-1-2",
+"source": "OpenAI",
+"title": "GPT-Live-1.2: video bilan real vaqtli suhbat",
+"slot": "20261218-22"
 }
 ]
