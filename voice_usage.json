@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
  "chars": 7224,
- "fail": "VoiceLab 403: b'{\"error\":{\"status\":403,\"code\":\"insufficient_scope\",\"stage\":\"authentication\",\"message\":\"This API key needs the tts:read permission.\",\"retryable\":false,\"param\":null,\"doc_url\":\"https://docs.voicelab.uz/api/errors#insufficient_scope\"},\"request_id\":\"req_70bd7359feaba0b0a3f2\"}\\n'",
- "fail_at": "2026-12-13 18:11",
+ "fail": "VoiceLab failed: {'status': 504, 'code': 'tts_provider_timeout', 'stage': 'vibi_timeout', 'message': 'Speech generation took too long. Reserved credits will be released; submit a new request.', 'retryable': True, 'par",
+ "fail_at": "2026-12-18 18:12",
  "ok_at": "2026-12-18 11:09"
 }
