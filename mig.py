@@ -236,7 +236,15 @@ def farruh(text, log=print):
         spoken = re.sub(r'\s*[,;:]\s*', ' ', say_numbers(text))
         spoken = re.sub(r'\s+—\s+', ' ', spoken)
         spoken = re.sub(r'  +', ' ', spoken).strip()
-        raw = _vl_tts(spoken, key)
+        for _i in range(3):  # VoiceLab vaqtinchalik xatosi (504 timeout) bo'lsa qayta urinadi (18.12)
+            try:
+                raw = _vl_tts(spoken, key)
+                break
+            except Exception as e:
+                if _i == 2 or not re.search(r'timeout|retryable|50[234]|kutish', str(e), re.I):
+                    raise
+                log(f'Farruh ovozi: qayta urinish ({str(e)[:120]})')
+                time.sleep(20)
         d0 = tempfile.mkdtemp()
         open(f'{d0}/r', 'wb').write(raw)
         pcm = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{d0}/r', '-af',
