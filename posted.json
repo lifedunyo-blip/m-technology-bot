@@ -796,5 +796,15 @@
 "source": "STAT News",
 "title": "FDA amilin gormoniga ta'sir qiluvchi birinchi semizlik dorisini tasdiqladi",
 "slot": "20261219-13"
+},
+{
+"link": "https://www.gsmarena.com/anthropic_is_pulling_further_ahead_in_llm_revenue-news-75983.php",
+"source": "GSMArena"
+},
+{
+"link": "https://9to5google.com/2026/12/18/gemini-integration-google-messages-android/",
+"source": "9to5Google",
+"title": "Gemini ilovasi Google Messages bilan chuqurroq integratsiyalashmoqda",
+"slot": "20261219-17"
 }
 ]
