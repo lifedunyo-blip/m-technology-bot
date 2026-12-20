@@ -846,5 +846,11 @@
 "source": "STAT News",
 "title": "Claude biologiyada g'alati taxminlar bermoqda",
 "slot": "20261220-13"
+},
+{
+"link": "https://www.gsmarena.com/google_introduces_gemini_helium_a_faster_and_cheaper_model_for_heavy_workloads-news-75990.php",
+"source": "GSMArena",
+"title": "Google Gemini Helium modelini taqdim etdi",
+"slot": "20261220-17"
 }
 ]
