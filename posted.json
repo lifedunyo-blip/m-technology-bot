@@ -952,5 +952,15 @@
 "source": "OpenAI",
 "title": "OpenAI Voyager dasturini e'lon qildi",
 "slot": "20261222-11"
+},
+{
+"link": "https://interestingengineering.com/ai-robotics/anthropic-two-week-pause-model-self-improvement",
+"source": "Interesting Engineering"
+},
+{
+"link": "https://interestingengineering.com/ai-robotics/anthropic-claude-opus-sonnet-5-6-models",
+"source": "Interesting Engineering",
+"title": "Anthropic Opus 5.6 va Sonnet 5.6 modellarini taqdim etdi",
+"slot": "20261222-13"
 }
 ]
