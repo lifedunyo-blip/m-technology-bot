@@ -962,5 +962,15 @@
 "source": "Interesting Engineering",
 "title": "Anthropic Opus 5.6 va Sonnet 5.6 modellarini taqdim etdi",
 "slot": "20261222-13"
+},
+{
+"link": "https://openai.com/index/next-generation-game-development",
+"source": "OpenAI"
+},
+{
+"link": "https://openai.com/index/introducing-gpt-6-2-cyber",
+"source": "OpenAI",
+"title": "OpenAI yangi kiberxavfsizlik modelini taqdim etdi",
+"slot": "20261222-17"
 }
 ]
