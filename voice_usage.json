@@ -1,7 +1,7 @@
 {
  "month": "2026-12",
- "chars": 11092,
+ "chars": 11463,
  "fail": "VoiceLab 402: b'{\"error\":{\"status\":402,\"code\":\"insufficient_credits\",\"stage\":\"credits\",\"message\":\"You do not have enough credits to generate this speech.\",\"retryable\":false,\"details\":{\"available_credits\":253,\"required_credits\":356},\"param\":null,\"doc_url\":\"https://docs.voicelab.uz/api/errors#insuffic",
  "fail_at": "2026-12-25 18:25",
- "ok_at": "2026-12-24 11:09"
+ "ok_at": "2026-12-26 11:09"
 }
