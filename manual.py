@@ -33,7 +33,10 @@ def main():
     lines = [l.strip() for l in (J.get('text') or '').split('\n') if l.strip()]
     item = {'source': 'M Technology', 'title': (lines[0] if lines else link)[:250],
             'text': ' '.join(lines[1:]) or ' '.join(lines), 'link': link}
-    post = B.write(item)
+    if J.get('ai') or not lines:  # 02.01: 'AI yozsin' tanlansa — M Tech uslubida qayta yoziladi
+        post = B.write(item)
+    else:  # 'O'zimniki': matn o'zgarmaydi, faqat lotinga o'giriladi
+        post = {'skip': False, 'title': B.latin(lines[0]), 'body': B.latin(' '.join(lines[1:])), 'hook': B.latin(lines[0])[:80]}
     if post.get('skip'):
         say('M Tech: ❌ бу хабар M Tech мавзусига (технология) мос эмас деб топилди, жойланмади.')
         return
@@ -42,11 +45,14 @@ def main():
     if not img and link:
         img = B.image_of(link)
     media = None
-    if vid:  # asl video: butun ekranda, Farrux ovozi bilan
+    if vid:  # asl video: butun ekranda, Farrux ovozi bilan (yoki 'asl ovoz' tanlansa — o'zgartirilmaydi)
         try:
             with urllib.request.urlopen(urllib.request.Request(vid, headers={'User-Agent': 'Mozilla/5.0'}), timeout=120) as r:
                 src = r.read()
-            media = mig.clip_video(src, post.get('hook') or post['title'], body, '', False, voice=mig.speech(post['title'], body))
+            if J.get('voice') == 'asl':
+                media = src
+            else:
+                media = mig.clip_video(src, post.get('hook') or post['title'], body, '', False, voice=mig.speech(post['title'], body))
         except Exception as e:
             print('asl video bo\'lmadi:', e, file=sys.stderr)
     ready = (media, '') if media else mig.build(post['title'], body, img, q=post.get('q'), page=link or None,
